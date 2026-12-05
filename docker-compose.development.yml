@@ -1,0 +1,69 @@
+name: ai-log-analyzer-ce-dev
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - log_analyzer_ce_dev_postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  monitor-worker:
+    image: ai-log-analyzer-ce:development
+    build:
+      context: .
+      target: development
+    command: ["node", "scripts/monitor-worker.mjs"]
+    restart: unless-stopped
+    env_file:
+      - ${ENV_FILE:-.env.local}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+    volumes:
+      - .:/app
+      - log_analyzer_ce_dev_node_modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    image: ai-log-analyzer-ce:development
+    build:
+      context: .
+      target: development
+    env_file:
+      - ${ENV_FILE:-.env.local}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      - log_analyzer_ce_dev_node_modules:/app/node_modules
+      - log_analyzer_ce_dev_next:/app/.next
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  log_analyzer_ce_dev_postgres_data:
+  log_analyzer_ce_dev_node_modules:
+  log_analyzer_ce_dev_next:

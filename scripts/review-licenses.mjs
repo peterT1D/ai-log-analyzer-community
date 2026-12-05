@@ -1,0 +1,21 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
+
+const lock = JSON.parse(await readFile('package-lock.json', 'utf8'))
+const manifest = JSON.parse(await readFile('package.json', 'utf8'))
+const packages = Object.entries(lock.packages).filter(([path]) => path).map(([path, value]) => {
+  const name = path.split('node_modules/').at(-1)
+  return { name, version: value.version, license: value.license || 'UNKNOWN', developmentOnly: value.dev === true,
+    optional: value.optional === true, path, source: `https://registry.npmjs.org/${name}/-/${name.split('/').at(-1)}-${value.version}.tgz` }
+}).sort((a, b) => a.path.localeCompare(b.path))
+const counts = {}
+for (const item of packages) counts[item.license] = (counts[item.license] || 0) + 1
+await mkdir('docs', { recursive: true })
+await writeFile('docs/dependency-licenses.json', JSON.stringify({ lockfileVersion: lock.lockfileVersion, scope: 'All locked npm dependencies, including development and optional platform packages; excludes OS/container layers and vendored subcomponents.', counts, packages }, null, 2) + '\n')
+const rows = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }).sort().map(name => {
+  const entry = packages.find(p => p.path === `node_modules/${name}`)
+  return `| ${name} | ${entry?.version || 'UNKNOWN'} | ${entry?.license || 'UNKNOWN'} | ${name in manifest.devDependencies ? 'Development' : 'Runtime'} |`
+})
+const notes = `# Dependency license inventory\n\nGenerated from package-lock.json by \`npm run review:licenses\`. The Community Edition source uses the Apache License 2.0; this inventory does not change third-party license terms.\n\n${packages.length} locked package entries (including optional packages for other platforms). Detailed metadata: [dependency-licenses.json](dependency-licenses.json). SPDX expressions are reported as declared, without treating AND as an alternative.\n\n| Direct dependency | Locked version | Declared license | Use |\n| --- | --- | --- | --- |\n${rows.join('\n')}\n\n## Distribution review\n\n- Most dependencies use permissive licenses. Preserve their copyright/license notices when redistributing source, browser bundles, or images. Nodemailer uses MIT-0.\n- Next.js depends on sharp (Apache-2.0) and prebuilt libvips packages (LGPL-3.0-or-later). Some sharp platform packages declare combined Apache/LGPL/MIT obligations. The lockfile inventory is not a full inventory of native binary subcomponents. Before distributing prebuilt images, collect native library notices and corresponding source/rebuild information for the exact binaries, and verify LGPL replacement/relinking obligations. See [sharp licensing](https://sharp.pixelplumbing.com/install/#licensing) and [sharp-libvips sources](https://github.com/lovell/sharp-libvips). This remains a release review item.\n- Lightning CSS and axe-core declare MPL-2.0; source modifications to MPL-covered files require appropriate source availability when distributed. See [Mozilla’s FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/). They are build/lint dependencies here.\n- caniuse-lite declares CC-BY-4.0, requiring attribution when its licensed material is redistributed. Preserve its notice. One nested minimatch declares BlueOak-1.0.0; preserve that license too.\n- Python-2.0, BSD, ISC, CC0, MIT-0 and 0BSD also occur in the transitive tree. See the JSON inventory for exact versions and dependency paths.\n- Docker base images (Node/Debian and PostgreSQL), their OS packages, and code vendored inside npm distributions require separate artifact-level review before publishing images. This scan does not assert blanket compatibility or legal clearance.\n\n## Project license\n\nThe owner selected **Apache-2.0** on 2026-12-05. See [LICENSE](../LICENSE) and [NOTICE](../NOTICE). This applies to the Community Edition source in this repository; third-party dependencies remain subject to their own licenses. It does not change the separately managed hosted application's licensing.\n\n`
+await writeFile('docs/dependency-licenses.md', notes.trimEnd() + '\n')
+console.log(`Inventoried ${packages.length} locked dependency entries; ${packages.filter(p => p.license === 'UNKNOWN').length} missing license declarations.`)
+if (packages.some(p => p.license === 'UNKNOWN')) process.exitCode = 1
