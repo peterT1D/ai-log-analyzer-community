@@ -1,6 +1,6 @@
 # Community Edition review
 
-Review for the initial Community Edition 0.1.0 source release, dated 2026-12-05. The owner selected Apache-2.0; see [LICENSE](../LICENSE) and [NOTICE](../NOTICE). The hosted application was not modified or redeployed.
+Review for the initial Community Edition 1.0.0 source release, dated 2026-12-05. The owner selected Apache-2.0; see [LICENSE](../LICENSE) and [NOTICE](../NOTICE). The hosted application was not modified or redeployed.
 
 ## Implementation
 
