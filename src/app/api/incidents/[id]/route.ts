@@ -1,3 +1,5 @@
+import { z } from "zod"
+import { readJson, requestErrorResponse } from "@/lib/request"
 import { NextResponse } from "next/server"
 import { getCurrentUser } from "@/lib/auth"
 import { query } from "@/lib/db"
@@ -8,7 +10,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const { id } = await params
-  const body = await request.json()
+  let body
+  try { body = await readJson(request, z.object({ status: z.enum(["new", "investigating", "resolved", "ignored"]).optional(), title: z.string().trim().min(1).max(500).optional(), service_name: z.string().max(500).nullable().optional(), environment: z.string().max(500).nullable().optional(), release: z.string().max(500).nullable().optional(), resolution_notes: z.string().max(500).nullable().optional() })) } catch (error) { return requestErrorResponse(error) }
   const updates: { field: string; value: string | null }[] = []
   const current = await query<{ status: string; status_history: unknown }>("SELECT status, status_history FROM incidents WHERE id = $1 AND user_id = $2", [id, user.id])
   if (!current.rows[0]) return NextResponse.json({ error: "Incident not found" }, { status: 404 })
@@ -20,10 +23,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       updates.push({ field: "status_history", value: JSON.stringify([...history, { status: body.status, changed_at: new Date().toISOString() }]) })
     }
   }
-  for (const field of ["title", "service_name", "environment", "release", "resolution_notes"]) {
-    if (body[field] !== undefined) {
-      if (body[field] !== null && typeof body[field] !== "string" || body[field]?.length > 500) return NextResponse.json({ error: `Invalid ${field}` }, { status: 400 })
-      updates.push({ field, value: body[field] === null ? null : body[field].trim() || null })
+  for (const field of ["title", "service_name", "environment", "release", "resolution_notes"] as const) {
+    const value = body[field]
+    if (value !== undefined) {
+      updates.push({ field, value: value === null ? null : value.trim() || null })
     }
   }
   if (!updates.length) return NextResponse.json({ error: "No changes provided" }, { status: 400 })

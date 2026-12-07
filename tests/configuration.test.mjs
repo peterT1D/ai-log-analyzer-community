@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { configurationErrors } from '../scripts/check-config.mjs'
 import { isEmailConfigured } from '../src/lib/smtp.mjs'
 
-const valid = { DATABASE_URL: 'postgresql://ce:test-only@postgres/ce', SESSION_SECRET: 'test-only-random-session-secret-32-bytes', APP_URL: 'http://localhost:3000', AI_PROVIDER: 'openai', OPENAI_API_KEY: 'test-only' }
+const valid = { ENCRYPTION_KEY: 'ab'.repeat(32), DATABASE_URL: 'postgresql://ce:test-only@postgres/ce', SESSION_SECRET: 'test-only-random-session-secret-32-bytes', APP_URL: 'http://localhost:3000', AI_PROVIDER: 'openai', OPENAI_API_KEY: 'test-only' }
 
 test('minimal CE configuration needs no payment or SMTP credentials', () => {
   assert.deepEqual(configurationErrors(valid), [])

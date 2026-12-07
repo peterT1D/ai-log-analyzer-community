@@ -8,7 +8,7 @@ import { detectLogType } from "@/lib/detectLogType"
 import { sanitizeLog } from "@/lib/sanitizeLog"
 const analysisStages = ["Queued", "Preparing log", "Detecting log format", "Analyzing patterns", "Building incident report"]
 
-export default function AnalyzeClientForm() {
+export default function AnalyzeClientForm({ redactionPolicy = "full" }: { redactionPolicy?: string }) {
   const [title, setTitle] = useState("")
   const [serviceName, setServiceName] = useState("")
   const [environment, setEnvironment] = useState("production")
@@ -242,8 +242,8 @@ export default function AnalyzeClientForm() {
 
           {log && (
             <div className="bg-gray-950 border border-gray-800 rounded-lg p-3 text-xs font-mono max-h-40 overflow-auto text-gray-400">
-              <div className="flex flex-wrap gap-4 text-[11px] font-sans mb-2 text-gray-500"><span>Detected format: <strong className="text-blue-300 capitalize">{detectLogType(log)}</strong></span><span>PII preview: <strong className="text-green-300">masked</strong></span></div>
-              {sanitizeLog(log).slice(0, 1000)}
+              <div className="flex flex-wrap gap-4 text-[11px] font-sans mb-2 text-gray-500"><span>Detected format: <strong className="text-blue-300 capitalize">{detectLogType(log)}</strong></span><span>Best-effort redaction preview. Review the complete log before sending.</span></div>
+              {sanitizeLog(log, redactionPolicy).slice(0, 1000)}
               {log.length > 1000 && "\n..."}
             </div>
           )}

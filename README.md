@@ -4,7 +4,7 @@ A self-hosted edition of Log Analyzer with manual AI log analysis, incident repo
 
 This repository is separate from the hosted application. Use a **new checkout, dedicated database, credentials, and Docker volumes**. Never point this edition or its schema at the hosted application's database, reuse its environment file, or deploy it over the hosted service.
 
-There are no application credit balances, purchases, or monthly analysis quotas. **You supply the installation's AI provider key. Your provider may charge for every request, including monitoring and retries.** Log data leaves your server for the selected provider after attempted redaction. Review logs first; redaction is incomplete. All users on this installation share the configured provider account.
+There are no application credit balances or purchases. Optional operator-defined request limits are disabled by default; concurrent analyses are bounded to protect the installation. **You supply the installation's AI provider key. Your provider may charge for every request, including monitoring and retries.** Log data leaves your server for the selected provider after attempted redaction. Review logs first; redaction is incomplete. All users on this installation share the configured provider account.
 
 Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE), [NOTICE](NOTICE), and the [dependency license review](docs/dependency-licenses.md). Third-party components retain their own licenses.
 
@@ -15,14 +15,15 @@ Requirements: Docker Engine and the Docker Compose plugin. The host does not nee
 ```bash
 cp .env.example .env
 chmod 600 .env
-# Generate a session secret and a separate database password; copy each into .env.
-docker run --rm node:20-bookworm-slim node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-docker run --rm node:20-bookworm-slim node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+# Generate separate session/encryption secrets and a database password; copy into .env.
+docker run --rm node:24-bookworm-slim node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+docker run --rm node:24-bookworm-slim node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
 ```
 
 Edit `.env`:
 
-- Set `SESSION_SECRET` to the generated session secret.
+- Set `SESSION_SECRET` to an independently generated session secret.
+- Generate another 32-byte hexadecimal value for `ENCRYPTION_KEY`; back it up separately with your database. Do not reuse the session secret.
 - Set `POSTGRES_PASSWORD` to the generated database password and put the same password in `DATABASE_URL`. Keep the hostname `postgres`. If you choose a password with URL-special characters, URL-encode it in `DATABASE_URL` only.
 - Supply `OPENAI_API_KEY`, or set `AI_PROVIDER=claude` and supply `ANTHROPIC_API_KEY`.
 - Keep `APP_URL=http://localhost:3000` for local use. If changing `APP_PORT`, also update `APP_URL`.
@@ -33,9 +34,9 @@ docker compose --env-file .env up --build -d
 docker compose --env-file .env ps
 ```
 
-Open <http://localhost:3000>, create an account, sign in, and upload or paste logs. With `REQUIRE_EMAIL_VERIFICATION=false` (the default), no email server is needed. A valid provider key is needed for analysis. Configuration is checked at container startup without printing credentials.
+Registration is **closed by default**. Create the initial administrator using the [secure setup command](docs/SECURITY-HARDENING.md#initial-administrator-and-account-creation), then open <http://localhost:3000>, sign in, and upload or paste logs. With `REQUIRE_EMAIL_VERIFICATION=false` (the default), no email server is needed. A valid provider key is needed for analysis. Configuration is checked at container startup without printing credentials.
 
-The database schema initializes automatically on a **fresh** volume. The CE schema has no payment tables or account plan fields. Reapplying it is additive and idempotent for CE; it does not convert or erase an old SaaS database. Importing hosted customer data is outside this setup.
+The database schema initializes automatically on a **fresh** volume. The CE schema has no payment tables or account plan fields. Existing CE installations must use the checksummed migration runner; do not reapply the evolving schema file as an upgrade. Neither schema nor migrations are intended for a SaaS database. Importing hosted customer data is outside this setup.
 
 ```bash
 # Follow logs, or stop while preserving data
@@ -87,19 +88,20 @@ logs.example.com {
 
 Use the final HTTPS URL for browsers, OAuth callbacks, email links, and collectors. The proxy should preserve the original host and protocol and allow 20 MiB log uploads plus JSON overhead. Keep the loopback binding when using a host proxy. A containerized proxy needs a deliberately configured shared network; `127.0.0.1` inside a proxy container refers to that container.
 
-For subsequent CE updates, back up your database first, review the source, then run:
+For subsequent CE updates, back up your database and encryption key first, read the [security upgrade notes](docs/SECURITY-HARDENING.md#upgrade-an-existing-ce-installation), then run:
 
 ```bash
+docker compose --env-file .env stop app monitor-worker
 docker compose --env-file .env build app monitor-worker
-docker compose --env-file .env run --rm --no-deps monitor-worker node scripts/check-config.mjs
+docker compose --env-file .env run --rm --no-deps monitor-worker node scripts/check-config.mjs --worker
 docker compose --env-file .env up -d postgres
 docker compose --env-file .env --profile tools run --rm migrate
 docker compose --env-file .env up -d app monitor-worker
 ```
 
-These commands build locally, validate configuration without printing credentials, start PostgreSQL, apply the CE schema, and start the app and worker. Migrations are additive; image rollback does not roll back database changes.
+These commands build locally, validate configuration without printing credentials, start PostgreSQL, apply transactional CE migrations, and start the app and worker. Integration credentials are encrypted and old sessions require a fresh login. Rollback requires the matching database backup, encryption key and application version; image rollback alone is insufficient.
 
-To reapply the CE schema manually:
+To apply pending CE migrations manually:
 
 ```bash
 docker compose --env-file .env --profile tools run --rm migrate
@@ -117,20 +119,11 @@ Changing `POSTGRES_PASSWORD` in an environment file does not change an existing 
 
 ## Accounts and optional email
 
-Registration is available to anyone who can reach the app. For a private installation, restrict network/reverse-proxy access. Accounts separate reports and monitoring sources. No first-user administrator is assigned automatically. After creating your account, promote it using the **CE** database:
+Accounts separate reports and monitoring sources. `REGISTRATION_MODE=closed` is the default; administrators create accounts from `/admin/users` or the operator CLI. Set `invite` for one-time, email-bound invitations or deliberately choose `open` for public registration. All users can indirectly spend the installation's AI-provider funds, so expose open registration only when appropriate.
 
-```bash
-docker compose --env-file .env exec postgres \
-  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-```
+Follow [initial administrator setup and account management](docs/SECURITY-HARDENING.md#initial-administrator-and-account-creation). No public signup can automatically become an administrator. New passwords require 15 characters and cannot exceed bcrypt's 72-byte UTF-8 limit. Existing bcrypt passwords still work. Account settings list active sessions and allow immediate session revocation or logout from all devices; password resets revoke previous sessions.
 
-Then run this SQL with your own email, and exit with `\q`:
-
-```sql
-UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
-```
-
-Open `/admin` for user roles, deletion, feedback, and operational counts.
+GitHub sign-in works for existing linked accounts. New GitHub accounts require `REGISTRATION_MODE=open`; matching a password-account email no longer silently links the accounts. Explicit linking is deferred. For private/invite-only installations, use administrator-created password accounts instead.
 
 Configure SMTP to enable monitoring notifications, password-reset links, and optional digest emails:
 
@@ -144,7 +137,7 @@ SMTP_FROM="Log Analyzer CE <noreply@example.com>"
 REQUIRE_EMAIL_VERIFICATION=true
 ```
 
-Use port 465 with `SMTP_SECURE=true` for implicit TLS. A trusted unauthenticated relay may leave both SMTP auth values blank, but needs `SMTP_FROM`. TLS verification stays enabled. Setting `REQUIRE_EMAIL_VERIFICATION=true` requires working SMTP and makes existing unverified password accounts verify before login. Failed registration email delivery leaves the account available for **Resend verification email**. With SMTP disabled, password-reset emails are unavailable; an administrator must recover access via the local database.
+Use port 465 with `SMTP_SECURE=true` for implicit TLS. A trusted unauthenticated relay may leave both SMTP auth values blank, but needs `SMTP_FROM`. TLS verification stays enabled. Setting `REQUIRE_EMAIL_VERIFICATION=true` requires working SMTP and makes existing unverified password accounts verify before login. Failed registration email delivery leaves the account available for **Resend verification email**. With SMTP disabled, password-reset emails are unavailable; account recovery requires an operator with private database access. Never expose database access publicly.
 
 Monitoring reports finish without SMTP; their email status becomes **disabled**. Emails skipped while SMTP was disabled are not backfilled automatically. Failed configured SMTP deliveries retry every five minutes and may duplicate after a process interruption.
 
@@ -186,7 +179,7 @@ Cron endpoints are inactive without `CRON_SECRET`. An external scheduler must ca
 
 ## Development and verification
 
-Use the Node.js version in `.nvmrc` (the container uses Node 20) and Python 3 for collector tests. For Docker hot reload, copy `.env.example` to `.env.local`, configure it as above, and run:
+Use the Node.js version in `.nvmrc` (the container uses Node 24 LTS) and Python 3 for collector tests. For Docker hot reload, copy `.env.example` to `.env.local`, configure it as above, and run:
 
 ```bash
 docker compose --env-file .env.local -f docker-compose.development.yml up --build
@@ -194,7 +187,7 @@ docker compose --env-file .env.local -f docker-compose.development.yml up --buil
 
 This uses the separate `ai-log-analyzer-ce-dev` project. PostgreSQL is exposed on loopback port 5432 only in development; adjust it if already occupied. For host-side development, change the database hostname to `localhost` in your **local** environment only.
 
-Development requires your own database credentials and a `SESSION_SECRET` of at least 32 bytes too; there are no shared password or session-key defaults.
+Development requires your own database credentials, a `SESSION_SECRET` of at least 32 bytes, and a separate `ENCRYPTION_KEY` too; there are no shared password or session-key defaults.
 
 ```bash
 npm ci
@@ -209,3 +202,11 @@ npm run review:licenses
 The full integration harness requires a production build and an **empty, disposable** PostgreSQL database named `ce_integration_test` on loopback. It initializes/reapplies the schema, uses local fake AI/SMTP servers, exercises both providers through real HTTP routes, and removes its test user. It never uses real provider keys. Supply that disposable `DATABASE_URL` to `npm run test:integration`; the guard refuses other database names/hosts. Do not use any existing application database.
 
 See [review results and remaining limitations](docs/CE-REVIEW.md). Before distributing prebuilt images, complete the native-library and container license review described there. Recheck files for secrets before each source release.
+
+## Security hardening and validation
+
+See [security review, configuration and upgrade instructions](docs/SECURITY-HARDENING.md), [local verification and remaining findings](docs/SECURITY-VALIDATION.md), [security reporting policy](SECURITY.md), and [release changes](CHANGELOG.md). The full roadmap remains separate from the selected security phase.
+
+Pull-request workflows validate lint, TypeScript, unit/collector tests, PostgreSQL integration, production builds, Compose and container startup. Separate workflows configure CodeQL and scan dependencies, publishable files, Git history and production images. These workflows must run successfully on GitHub after review; local verification does not imply hosted CI has run.
+
+`npm run review:secrets` performs a lightweight credential check; `node scripts/scan-secrets.mjs` runs Gitleaks with Docker. `node scripts/scan-image.mjs IMAGE` runs Trivy and writes an ignored local SBOM under `test-results/`. No command publishes images or releases.

@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowRight, Code2, Eye, EyeOff, ShieldCheck } from "lucide-react"
@@ -14,6 +14,15 @@ function LoginForm() {
   const [forgotPassword, setForgotPassword] = useState(false)
   const [needsVerification, setNeedsVerification] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [registrationMode, setRegistrationMode] = useState("closed")
+  const [githubEnabled, setGithubEnabled] = useState(false)
+  const [invitation, setInvitation] = useState("")
+  useEffect(() => {
+    fetch("/api/auth/register").then(response => response.json()).then(settings => {
+      setRegistrationMode(settings.mode || "closed")
+      setGithubEnabled(settings.githubEnabled === true)
+    }).catch(() => {})
+  }, [])
   const router = useRouter()
   const searchParams = useSearchParams()
   const oauthError = searchParams.get("error")
@@ -63,7 +72,7 @@ function LoginForm() {
     const response = await fetch(registering ? "/api/auth/register" : "/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...(registering && invitation ? { invitation } : {}) }),
     })
     const result = await response.json()
     setLoading(false)
@@ -165,7 +174,7 @@ function LoginForm() {
                     className="w-full rounded-lg border border-gray-700 bg-[#090914] px-4 py-3 pr-12 text-white outline-none transition placeholder:text-gray-600 focus:border-[#10e5df] focus:ring-2 focus:ring-[#10e5df]/15"
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
-                    minLength={8}
+                    minLength={registering ? 15 : 1}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete={registering ? "new-password" : "current-password"}
@@ -181,6 +190,11 @@ function LoginForm() {
                   </button>
                 </div>
               </div>}
+
+              {registering && registrationMode === "invite" && <label className="text-sm text-gray-300">Invitation token
+                <input value={invitation} onChange={event => setInvitation(event.target.value)} required autoComplete="off" className="mt-2 w-full rounded border border-gray-700 bg-gray-950 p-3" />
+              </label>}
+              {registering && <p className="text-xs text-gray-400">Use at least 15 characters, up to 72 UTF-8 bytes.</p>}
 
               <button
                 type="submit"
@@ -201,7 +215,7 @@ function LoginForm() {
               Resend activation email
             </button>}
 
-            {!forgotPassword && <>
+            {!forgotPassword && githubEnabled && <>
               <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-[0.16em] text-gray-600"><span className="h-px flex-1 bg-gray-800" />or<span className="h-px flex-1 bg-gray-800" /></div>
               <a
                 href="/api/auth/github"
@@ -213,9 +227,10 @@ function LoginForm() {
             </>}
 
             {forgotPassword && <button type="button" onClick={() => setForgotPassword(false)} className="mt-5 w-full text-sm text-[#10e5df] transition hover:text-white">Back to sign in</button>}
-            {!forgotPassword && <button type="button" onClick={() => setRegistering((value) => !value)} className="mt-6 w-full text-sm text-gray-400 transition hover:text-white">
+            {!forgotPassword && registrationMode !== "closed" && <button type="button" onClick={() => setRegistering((value) => !value)} className="mt-6 w-full text-sm text-gray-400 transition hover:text-white">
               {registering ? "Already have an account? " : "Need an account? "}<span className="font-medium text-[#10e5df]">{registering ? "Sign in" : "Register"}</span>
             </button>}
+            {!forgotPassword && registrationMode === "closed" && <p className="mt-6 text-center text-sm text-gray-400">Accounts are created by this installation’s administrator.</p>}
           </section>
         </div>
 

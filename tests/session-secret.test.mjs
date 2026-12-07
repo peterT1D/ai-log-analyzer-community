@@ -1,11 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import ts from 'typescript'
+import { loadTs } from './helpers/load-ts.mjs'
+import { randomBytes } from 'node:crypto'
 
-const code = ts.transpileModule(fs.readFileSync(new URL('../src/lib/sessionSecret.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
-const exports = {}
-new Function('exports', code)(exports)
+const exports = loadTs('src/lib/sessionSecret.ts')
 
 test('all environments require an explicit non-placeholder session secret', () => {
   const previousEnv = process.env.NODE_ENV, previousSecret = process.env.SESSION_SECRET
@@ -29,19 +27,18 @@ test('all environments require an explicit non-placeholder session secret', () =
 })
 
 test('proxy rejects a token when the production secret is absent', async () => {
-  const proxyCode = ts.transpileModule(fs.readFileSync(new URL('../src/proxy.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
-  const proxyExports = {}
   let verified = false
   const mocks = {
     'next/server': { NextResponse: { redirect: url => ({ redirectedTo: url.pathname }), next: () => ({ passed: true }) } },
     jose: { jwtVerify: async () => { verified = true; return { payload: { sub: 'forged-user' } } } },
     '@/lib/sessionSecret': exports,
+    'node:crypto': { randomBytes },
   }
-  new Function('require', 'exports', proxyCode)(name => mocks[name], proxyExports)
+  const proxyExports = loadTs('src/proxy.ts', mocks)
   const previousEnv = process.env.NODE_ENV, previousSecret = process.env.SESSION_SECRET
   try {
     process.env.NODE_ENV = 'production'; delete process.env.SESSION_SECRET
-    const request = { cookies: { get: () => ({ value: 'forged-token' }) }, nextUrl: { clone: () => ({ pathname: '/dashboard' }) } }
+    const request = { method: 'GET', headers: new Headers(), cookies: { get: () => ({ value: 'forged-token' }) }, nextUrl: { pathname: '/dashboard' } }
     const result = await proxyExports.proxy(request)
     assert.equal(result.redirectedTo, '/login')
     assert.equal(verified, false)

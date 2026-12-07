@@ -28,6 +28,7 @@ Generated from package-lock.json by `npm run review:licenses`. The Community Edi
 | sonner | 2.0.8 | MIT | Runtime |
 | tailwindcss | 4.3.3 | MIT | Development |
 | typescript | 5.9.3 | Apache-2.0 | Development |
+| zod | 4.6.7 | MIT | Runtime |
 
 ## Distribution review
 

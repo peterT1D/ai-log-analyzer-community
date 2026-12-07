@@ -6,6 +6,7 @@ import datetime
 import getpass
 import grp
 import json
+import ipaddress
 import os
 import pwd
 import re
@@ -37,11 +38,26 @@ DATA_DIR = '/var/lib/log-analyzer-collector'
 
 
 def redact(line):
-    line = SECRET.sub('[REDACTED]', line)
-    line = JWT.sub('[TOKEN]', line)
+    # Match the server's default policy. The server independently rechecks it.
+    line = re.sub(r'-----BEGIN (?:[A-Z ]*PRIVATE KEY)-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)', '[PRIVATE KEY]', line)
+    line = re.sub(r"\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|amqps?)://[^\s\"'<>]+", '[DATABASE URL]', line, flags=re.I)
+    line = re.sub(r'\b(?:authorization|proxy-authorization|cookie|set-cookie)\s*:\s*[^\r\n]+', '[CREDENTIAL HEADER]', line, flags=re.I)
+    line = re.sub(r"([\"']?(?:password|passwd|pwd|aws_secret_access_key|aws_access_key_id|private_key|webhook_url|webhook_secret|smtp_password|connection_string|api[_-]?key|access[_-]?token|refresh[_-]?token|id[_-]?token|secret|client[_-]?secret|authorization|cookie|session(?:[_-]?id)?|token)[\"']?\s*[:=]\s*)(?!\[REDACTED\])(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|[^\s,;&}\]]+)", r'\1[REDACTED]', line, flags=re.I)
+    line = JWT.sub('[JWT]', line)
+    line = re.sub(r'\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16}|la_[a-f0-9]{64})\b', '[API KEY]', line)
     line = EMAIL.sub('[EMAIL]', line)
-    line = IP.sub('[IP]', line)
-    return SSN.sub('[NUMBER]', LONG_NUMBER.sub('[NUMBER]', line))[:3500]
+    line = SSN.sub('[PERSONAL ID]', line)
+    line = re.sub(r'\b\d{10,16}\b', '[PERSONAL NUMBER]', line)
+    def network(match):
+        value = match.group(0)
+        try:
+            address = ipaddress.ip_address(value)
+            return '[IPV6]' if address.version == 6 else '[IP]'
+        except ValueError:
+            return value
+    line = IP.sub(network, line)
+    line = re.sub(r'[a-f0-9]*:[a-f0-9:.]*:[a-f0-9:.]+', network, line, flags=re.I)
+    return line[:3500]
 
 
 def connect(path):
@@ -145,10 +161,10 @@ def sender(path, endpoint, token, tls_context):
             db.execute('DELETE FROM queue WHERE batch = ?', (batch_id,))
             db.commit()
             print(f'Delivered {len(rows)} log line(s) to Log Analyzer', flush=True)
-        except Exception as exc:
+        except Exception:
             db.rollback()
             # Keep rejected batches, including 401 and 400, for operator action.
-            print('Delivery failed; retaining batch:', str(exc), file=sys.stderr, flush=True)
+            print('Delivery failed; retaining batch. Check connectivity, credentials and server status.', file=sys.stderr, flush=True)
             time.sleep(15)
 
 
@@ -221,7 +237,7 @@ def main():
                     else:
                         cursor, separator, message = raw.rstrip('\n').partition(' ')
                         if not separator or not re.match(r'^\d{4}-\d\d-\d\dT', cursor):
-                            print(raw.rstrip(), file=sys.stderr, flush=True)
+                            print('Docker log reader diagnostic received; check the container locally.', file=sys.stderr, flush=True)
                             continue
                     safe = redact(message.replace('\n', ' '))
                     # Bound disk usage by pausing the reader; Docker/journal retention controls recovery.

@@ -2,15 +2,19 @@ name: Publish GitHub release
 
 on:
   push:
-    branches: [main]
-    paths:
-      - .github/workflows/release.yml
+    tags: ['v[0-9]*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing reviewed version tag
+        required: true
+        default: v1.1.0
+        type: string
 
 permissions: {}
 
 concurrency:
-  group: release-v1.0.0
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -23,49 +27,31 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RELEASE_TAG: v1.0.0
-      RELEASE_NOTES: |
-        First supported release of AI Log Analyzer Community Edition, licensed under Apache-2.0.
-
-        ## Included
-
-        - Self-hosted deployment with Docker Compose and PostgreSQL.
-        - Manual AI log analysis using your own OpenAI or Anthropic (Claude) API key.
-        - Dashboard, incident reports, report exports, and expiring share links.
-        - Live Docker container and systemd journal monitoring through a remote Python collector.
-        - Optional SMTP email, GitHub OAuth, incident webhooks, and Slack/Teams notifications.
-        - No Paddle billing, purchase pages, credit balances, or monthly analysis quotas.
-
-        ## Setup and provider costs
-
-        Follow the [README](https://github.com/peterT1D/ai-log-analyzer-community/blob/v1.0.0/README.md). Use a new database and credentials dedicated to CE. The hosted application remains separate.
-
-        You supply the installation's AI provider key. The selected provider receives sanitized log data and may charge for analysis and monitoring requests. Redaction is incomplete; review your logs before submitting them.
-
-        ## Verification
-
-        The automated validation includes JavaScript and Python collector tests, PostgreSQL integration tests with local AI/SMTP protocol mocks, production build and TypeScript checks, Compose validation, image smoke checks, dependency-license review, and a credential scan.
-
-        ## Known limitations
-
-        Real provider credentials, external GitHub OAuth, real email delivery, public HTTPS, remote systemd installation, and browser interactions were not tested live. Interrupted manual jobs may need resubmission. Monitoring uses retries and bounded ingestion/backlog safeguards. Digest emails and delayed account deletion require an external scheduler.
-
-        See the [review and limitations](https://github.com/peterT1D/ai-log-analyzer-community/blob/v1.0.0/docs/CE-REVIEW.md) and [dependency license inventory](https://github.com/peterT1D/ai-log-analyzer-community/blob/v1.0.0/docs/dependency-licenses.md).
-
-        This release distributes source code. No prebuilt container images or binaries are attached.
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
       - name: Publish the existing reviewed tag
         shell: bash
         run: |
           set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Expected a stable version tag, for example v1.1.0.'
+            exit 1
+          fi
+          version=$(node -p 'require("./package.json").version')
+          if [[ "$RELEASE_TAG" != "v$version" ]]; then
+            echo 'Tag and package version must match.'
+            exit 1
+          fi
           if gh release view "$RELEASE_TAG" --json url --jq '.url' 2>/dev/null; then
-            echo "Release already exists; leaving it unchanged."
+            echo 'Release already exists; leaving it unchanged.'
             exit 0
           fi
-          notes_file="$RUNNER_TEMP/ce-release-notes.md"
-          printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
           gh release create "$RELEASE_TAG" \
             --verify-tag \
             --title "AI Log Analyzer CE $RELEASE_TAG" \
-            --notes-file "$notes_file" \
+            --notes-file "docs/releases/$RELEASE_TAG.md" \
             --latest

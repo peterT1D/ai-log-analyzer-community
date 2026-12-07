@@ -1,11 +1,13 @@
 import { query } from "@/lib/db"
 import { notFound } from "next/navigation"
+import { hashToken } from "@/lib/security.mjs"
 
 export const dynamic = "force-dynamic"
 
 export default async function SharedIncidentPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
-  const result = await query("SELECT title, status, severity, service_name, environment, release, summary, root_cause, confidence, remediation, timeline, evidence, uncertainties, created_at FROM incidents WHERE share_token = $1 AND share_expires_at > NOW()", [token])
+  if (!/^[a-f0-9]{64}$/.test(token)) notFound()
+  const result = await query("SELECT title, status, severity, service_name, environment, release, summary, root_cause, confidence, remediation, timeline, evidence, uncertainties, created_at FROM incidents WHERE share_token_hash = $1 AND share_expires_at > NOW()", [hashToken(token)])
   const incident = result.rows[0]
   if (!incident) notFound()
 

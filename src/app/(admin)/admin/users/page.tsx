@@ -1,27 +1,36 @@
 // src/app/(admin)/admin/users/page.tsx
-import { query } from "@/lib/db"
+import { query, withTransaction } from "@/lib/db"
 import { requireAdmin } from "@/lib/auth"
 import AdminDeleteUserButton from "@/components/AdminDeleteUserButton"
+import { AdminCreateUser } from "@/components/AdminCreateUser"
+import { uuidSchema } from "@/lib/request"
 
 export const dynamic = "force-dynamic"
 
 export default async function UsersPage() {
+  await requireAdmin()
   const { rows: userList } = await query<{ id: string; email: string; role: "user" | "admin"; created_at: string; scheduled_for_deletion: boolean; delete_after: string | null }>("SELECT u.id, u.email, u.role, u.created_at, COALESCE(p.scheduled_for_deletion, FALSE) AS scheduled_for_deletion, p.delete_after FROM users u LEFT JOIN profiles p ON p.id = u.id ORDER BY u.created_at DESC")
 
   async function manageUser(formData: FormData) {
     "use server"
-    await requireAdmin()
+    const admin = await requireAdmin()
     const userId = String(formData.get("user_id"))
+    if (!uuidSchema.safeParse(userId).success || userId === admin.id) throw new Error("Cannot change this account's role")
     const action = String(formData.get("action"))
     if (action === "role") {
       const role = formData.get("role") === "admin" ? "admin" : "user"
-      await query("UPDATE users SET role = $1 WHERE id = $2", [role, userId])
+      await withTransaction(async client => {
+        await client.query("UPDATE users SET role = $1 WHERE id = $2", [role, userId])
+        await client.query("DELETE FROM sessions WHERE user_id = $1", [userId])
+        await client.query("INSERT INTO audit_logs (user_id, action, metadata) VALUES ($1, 'admin_change_role', $2)", [admin.id, JSON.stringify({ user_id: userId, role })])
+      })
     }
   }
 
   return (
     <div className="max-w-6xl mx-auto px-6">
       <h1 className="text-3xl font-bold mb-8">All Users</h1>
+      <AdminCreateUser />
 
       <div className="bg-gray-900 border border-gray-800 rounded-lg p-6 shadow-md">
         {userList.length === 0 ? (

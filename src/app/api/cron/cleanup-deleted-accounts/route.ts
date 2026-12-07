@@ -1,9 +1,11 @@
+import { secretValue } from "@/lib/security.mjs"
 import { NextResponse } from "next/server"
 import { withTransaction } from "@/lib/db"
 
 export async function POST(request: Request) {
   const authorization = request.headers.get("authorization")
-  if (!process.env.CRON_SECRET || authorization !== `Bearer ${process.env.CRON_SECRET}`) {
+  const cronSecret = secretValue("CRON_SECRET")
+  if (!cronSecret || authorization !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 

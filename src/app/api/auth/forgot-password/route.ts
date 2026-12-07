@@ -2,6 +2,9 @@ import { NextResponse } from "next/server"
 import { createAuthToken } from "@/lib/authTokens"
 import { isEmailConfigured, sendPasswordResetEmail } from "@/lib/email"
 import { query } from "@/lib/db"
+import { z } from "zod"
+import { readJson, emailSchema, RequestError, requestErrorResponse } from "@/lib/request"
+import { limitAuthentication } from "@/lib/rateLimit"
 
 export async function POST(request: Request) {
   if (!isEmailConfigured()) {
@@ -9,18 +12,18 @@ export async function POST(request: Request) {
   }
   const genericResponse = NextResponse.json({ success: true })
   try {
-    const body = await request.json()
-    const email = typeof body.email === "string" ? body.email.toLowerCase().trim() : ""
-    if (!email) return genericResponse
+    const { email } = await readJson(request, z.object({ email: emailSchema }))
+    await limitAuthentication(request, "forgot", email)
 
     const result = await query<{ id: string; email: string }>("SELECT id, email FROM users WHERE email = $1", [email])
     const user = result.rows[0]
     if (user) {
-      const token = await createAuthToken(user.id, "password_reset")
+      const token = await createAuthToken(user.id, { tokenType: "password_reset" })
       await sendPasswordResetEmail(user.email, token)
     }
   } catch (error) {
-    console.error("Password reset request failed", error)
+    if (error instanceof RequestError) return requestErrorResponse(error)
+    console.error("Password reset email unavailable")
   }
   return genericResponse
 }

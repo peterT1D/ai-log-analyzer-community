@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   }
   const batchLines: string[] = body.lines
   // Reject known sensitive values instead of storing them; redaction is not exhaustive.
-  if (batchLines.some((line) => detectPII(line))) return NextResponse.json({ error: "Batch contains sensitive data" }, { status: 400 })
+  if (batchLines.some((line) => detectPII(sanitizeLog(line)))) return NextResponse.json({ error: "Batch contains sensitive data" }, { status: 400 })
   const lines = batchLines.map((line) => sanitizeLog(line)).join("\n")
   const result = await withTransaction(async (client) => {
     // Serialize quotas, key rotation, and grouping per source.

@@ -1,3 +1,5 @@
+> This file records the initial release review. For subsequent unreleased security changes and upgrade requirements, see [SECURITY-HARDENING.md](SECURITY-HARDENING.md).
+
 # Community Edition review
 
 Review for the initial Community Edition 1.0.0 source release, dated 2026-12-05. The owner selected Apache-2.0; see [LICENSE](../LICENSE) and [NOTICE](../NOTICE). The hosted application was not modified or redeployed.

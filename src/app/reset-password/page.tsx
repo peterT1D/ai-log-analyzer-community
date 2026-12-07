@@ -14,8 +14,8 @@ function ResetPasswordForm() {
 
   const resetPassword = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (password.length < 8) {
-      toast.error("Password must be at least 8 characters")
+    if ([...password].length < 15 || new TextEncoder().encode(password).length > 72) {
+      toast.error("Use at least 15 characters, up to 72 UTF-8 bytes")
       return
     }
     setLoading(true)
@@ -44,8 +44,8 @@ function ResetPasswordForm() {
             <input
               className="w-full rounded border border-gray-700 bg-gray-800 px-4 py-2 pr-12 text-white focus:border-blue-500 focus:outline-none"
               type={showPassword ? "text" : "password"}
-              placeholder="New password (8+ characters)"
-              minLength={8}
+              placeholder="New password (15+ characters)"
+              minLength={15}
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
