@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const result = await query<{ id: string; email: string }>("SELECT id, email FROM users WHERE email = $1", [email])
     const user = result.rows[0]
     if (user) {
-      const token = await createAuthToken(user.id, "password_reset")
+      const token = await createAuthToken(user.id, { tokenType: "password_reset" })
       await sendPasswordResetEmail(user.email, token)
     }
   } catch (error) {

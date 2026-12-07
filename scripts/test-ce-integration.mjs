@@ -304,7 +304,7 @@ try {
   assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 5)
   await assert.rejects(() => rate().consumeRateLimit(['test-concurrency-account'], 5, 900), error => error.status === 429)
   const tokens = loadTs('src/lib/authTokens.ts', { '@/lib/db': dbMock })
-  const resetTokens = await Promise.all([tokens.createAuthToken(userId, 'password_reset'), tokens.createAuthToken(userId, 'password_reset')])
+  const resetTokens = await Promise.all([tokens.createAuthToken(userId, { tokenType: 'password_reset' }), tokens.createAuthToken(userId, { tokenType: 'password_reset' })])
   assert.equal((await pool.query("SELECT COUNT(*)::int AS n FROM auth_tokens WHERE user_id = $1 AND token_type = 'password_reset'", [userId])).rows[0].n, 1)
   const committedHash = (await pool.query("SELECT token_hash FROM auth_tokens WHERE user_id = $1 AND token_type = 'password_reset'", [userId])).rows[0].token_hash
   const committedToken = resetTokens.find(token => hashToken(token) === committedHash)

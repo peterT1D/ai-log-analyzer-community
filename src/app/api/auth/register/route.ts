@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const user = await withAuthSlot(() => registerUser(normalizedEmail, password, invitation))
     if (verificationRequired) {
       try {
-        const token = await createAuthToken(user.id, "email_verification")
+        const token = await createAuthToken(user.id, { tokenType: "email_verification" })
         await sendVerificationEmail(normalizedEmail, token)
       } catch {
         // The account exists; allow the user to retry delivery without re-registering.

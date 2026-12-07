@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     )
     const user = result.rows[0]
     if (user && !user.github_id && !user.email_verified_at) {
-      const token = await createAuthToken(user.id, "email_verification")
+      const token = await createAuthToken(user.id, { tokenType: "email_verification" })
       await sendVerificationEmail(user.email, token)
     }
   } catch (error) {

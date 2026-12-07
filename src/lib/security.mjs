@@ -1,6 +1,8 @@
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
+// Lookup digests for random bearer tokens and rate-limit keys, never passwords.
+// User passwords use bcrypt with a work factor of 12 in auth.ts.
 export const hashToken = value => createHash('sha256').update(value).digest('hex')
 
 export function secretValue(name, env = process.env) {

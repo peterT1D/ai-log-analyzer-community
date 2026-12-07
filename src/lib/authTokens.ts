@@ -5,7 +5,8 @@ import { hashToken } from "./security.mjs"
 
 export type AuthTokenType = "email_verification" | "password_reset"
 
-export async function createAuthToken(userId: string, tokenType: AuthTokenType) {
+// Keep the token purpose separate from the returned random bearer credential.
+export async function createAuthToken(userId: string, { tokenType }: { tokenType: AuthTokenType }) {
   const token = randomBytes(32).toString("hex")
   await withTransaction(async client => {
     await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId])

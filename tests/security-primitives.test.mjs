@@ -13,7 +13,7 @@ test('credentials are authenticated, randomized and recoverable during key rotat
   const before = { ...process.env }
   try {
     process.env.ENCRYPTION_KEY = 'ab'.repeat(32)
-    const value = 'https://example.invalid/test-only-private-path'
+    const value = 'test-only-private-credential'
     const encrypted = encryptCredential(value)
     assert.notEqual(encrypted, encryptCredential(value))
     assert.ok(!encrypted.includes(value))
