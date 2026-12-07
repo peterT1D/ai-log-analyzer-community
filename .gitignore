@@ -59,6 +59,7 @@ venv/
 *.keystore
 *.kdbx
 /secrets/
+/.secrets/
 /certs/
 /certificates/
 /service-account*.json

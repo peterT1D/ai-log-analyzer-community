@@ -8,6 +8,11 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import pg from 'pg'
+import { migrate, rotateCredentials } from './migrate.mjs'
+import { hashToken, decryptCredential } from '../src/lib/security.mjs'
+import { reserveAnalysis, releaseAnalysis } from '../src/lib/analysisLimits.mjs'
+import { cleanupSecurityRecords } from './security-cleanup.mjs'
+import { loadTs } from '../tests/helpers/load-ts.mjs'
 
 const databaseUrl = new URL(process.env.DATABASE_URL || 'postgresql://invalid')
 if (databaseUrl.pathname !== '/ce_integration_test' || !['127.0.0.1', 'localhost', '[::1]'].includes(databaseUrl.hostname)) throw new Error('Use an empty, disposable ce_integration_test database on loopback')
@@ -52,7 +57,7 @@ const smtp = net.createServer(socket => {
     }
   })
 })
-let app, worker, userId, verifiedUserId
+let app, worker, userId, verifiedUserId, invitedUserId, adminCreatedUserId
 const children = new Set()
 async function stop(child) {
   if (!child || child.exitCode !== null) return
@@ -79,10 +84,37 @@ async function until(check, label) {
   throw new Error(`Timed out: ${label}`)
 }
 try {
+  const baseline = await readFile(new URL('../database/migrations/0001_initial.sql', import.meta.url), 'utf8')
+  await pool.query(baseline)
+  assert.equal((await pool.query('SELECT COUNT(*)::int AS n FROM users')).rows[0].n, 0, 'Test database must be empty')
+  // Reproduce a v1.0.0 installation before upgrading; never use customer data.
+  const legacy = (await pool.query("INSERT INTO users (email, password_hash, webhook_url, webhook_secret, notification_url) VALUES ('legacy@example.invalid', 'test-only-unused-hash', 'https://example.invalid/test-only-path', 'test-only-signing-secret', 'https://example.invalid/test-only-notify') RETURNING id")).rows[0]
+  const legacyIncident = (await pool.query("INSERT INTO incidents (user_id, title, summary, severity, root_cause, share_token) VALUES ($1, 'Legacy', 'Test', 'low', 'Test', $2) RETURNING id", [legacy.id, 'a'.repeat(64)])).rows[0]
+  const migration = await pool.connect()
+  try {
+    delete process.env.ENCRYPTION_KEY; delete process.env.ENCRYPTION_KEY_FILE
+    await assert.rejects(() => migrate(migration))
+    assert.equal((await pool.query("SELECT to_regclass('sessions') AS t")).rows[0].t, null, 'Failed migration must roll back DDL')
+    process.env.ENCRYPTION_KEY = 'ab'.repeat(32)
+    await migrate(migration)
+    await migrate(migration)
+    const saved = (await pool.query('SELECT webhook_url, webhook_secret FROM users WHERE id = $1', [legacy.id])).rows[0]
+    assert.ok(saved.webhook_url.startsWith('enc:v1:'))
+    assert.equal(decryptCredential(saved.webhook_secret), 'test-only-signing-secret')
+    const shared = (await pool.query('SELECT share_token, share_token_hash FROM incidents WHERE id = $1', [legacyIncident.id])).rows[0]
+    assert.equal(shared.share_token, null)
+    assert.equal(shared.share_token_hash, hashToken('a'.repeat(64)))
+    process.env.ENCRYPTION_KEY_PREVIOUS = process.env.ENCRYPTION_KEY
+    process.env.ENCRYPTION_KEY = 'cd'.repeat(32)
+    await migration.query('BEGIN'); await rotateCredentials(migration); await migration.query('COMMIT')
+    delete process.env.ENCRYPTION_KEY_PREVIOUS
+    assert.equal(decryptCredential((await pool.query('SELECT webhook_secret FROM users WHERE id = $1', [legacy.id])).rows[0].webhook_secret), 'test-only-signing-secret')
+    process.env.ENCRYPTION_KEY = 'ab'.repeat(32)
+  } finally { migration.release() }
+  await pool.query('DELETE FROM users WHERE id = $1', [legacy.id])
   const schema = await readFile(new URL('../database/schema.sql', import.meta.url), 'utf8')
   await pool.query(schema)
-  await pool.query(schema) // Idempotence on an existing CE installation.
-  assert.equal((await pool.query('SELECT COUNT(*)::int AS n FROM users')).rows[0].n, 0, 'Test database must be empty')
+  await pool.query(schema)
   const columns = (await pool.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'users'")).rows.map(row => row.column_name)
   for (const column of ['plan', 'credit_balance', 'paddle_customer_id', 'paddle_subscription_id', 'paddle_status']) assert.ok(!columns.includes(column))
   assert.equal((await pool.query("SELECT COUNT(*)::int AS n FROM information_schema.tables WHERE table_name IN ('credit_purchases', 'paddle_webhook_events')")).rows[0].n, 0)
@@ -92,7 +124,7 @@ try {
   await new Promise(resolve => reservation.close(resolve))
   const origin = `http://127.0.0.1:${appPort}`
   const env = { ...process.env, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: String(appPort), APP_URL: origin,
-    SESSION_SECRET: 'test-only-session-secret-with-more-than-32-bytes', OPENAI_API_KEY: 'test-only', ANTHROPIC_API_KEY: 'test-only',
+    SESSION_SECRET: 'test-only-session-secret-with-more-than-32-bytes', ENCRYPTION_KEY: 'ab'.repeat(32), REGISTRATION_MODE: 'open', OPENAI_API_KEY: 'test-only', ANTHROPIC_API_KEY: 'test-only',
     CE_TEST_PROVIDER_ORIGIN: `http://127.0.0.1:${aiPort}`, REQUIRE_EMAIL_VERIFICATION: 'false',
     SMTP_HOST: '', SMTP_USER: '', SMTP_PASSWORD: '', SMTP_FROM: '', CRON_SECRET: 'test-only-cron' }
   const preload = new URL('./test-provider-preload.mjs', import.meta.url).pathname
@@ -117,6 +149,44 @@ try {
   const claims = JSON.parse(Buffer.from(cookie.split('=')[1].split('.')[1], 'base64url'))
   assert.equal('password_hash' in claims, false)
   assert.equal('plan' in claims, false)
+  const firstCookie = cookie
+  assert.equal((await pool.query('SELECT token_hash FROM sessions WHERE user_id = $1', [userId])).rows[0].token_hash, hashToken(cookie.slice(cookie.indexOf('=') + 1)))
+  assert.equal((await request('/api/auth/logout', {})).status, 200)
+  cookie = firstCookie
+  assert.equal((await request('/api/auth/sessions')).status, 401, 'Revoked session cannot be replayed')
+  const loginAgain = await request('/api/auth/login', { email: 'ce-test@example.invalid', password: 'test-only-password' })
+  assert.equal(loginAgain.status, 200)
+  cookie = loginAgain.headers.get('set-cookie').split(';')[0]
+  const activeCookie = cookie
+  const invalidBody = await fetch(origin + '/api/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{invalid' })
+  assert.equal(invalidBody.status, 401, 'Authenticate before JSON parsing')
+  assert.equal((await fetch(origin + '/api/analyze', { method: 'POST', headers: { cookie, origin: 'https://untrusted.example.invalid', 'content-type': 'application/json' }, body: '{}' })).status, 403)
+  assert.equal((await request('/api/analyze', { log: 12 })).status, 400)
+  assert.equal((await request('/api/analyze?jobId=not-a-uuid')).status, 400)
+  assert.equal((await request('/api/incidents/not-a-uuid')).status, 400)
+  const headersCheck = await request('/dashboard')
+  assert.equal(headersCheck.headers.get('x-frame-options'), 'DENY')
+  assert.equal(headersCheck.headers.get('referrer-policy'), 'no-referrer')
+  assert.ok(headersCheck.headers.get('content-security-policy').includes("'nonce-"))
+  const htmlWithNonce = await headersCheck.text()
+  assert.ok(/nonce="[^"]+"/.test(htmlWithNonce), 'Next hydration scripts must carry the CSP nonce')
+  await startApp('openai', { REGISTRATION_MODE: 'closed' })
+  assert.equal((await request('/api/auth/register', { email: 'closed@example.invalid', password: 'test-only-password' })).status, 403)
+  await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [userId])
+  const invite = await request('/api/admin/users', { email: 'invited@example.invalid', invite: true })
+  assert.equal(invite.status, 200)
+  const invitation = (await invite.json()).invitation
+  assert.equal((await pool.query('SELECT token_hash FROM invitations WHERE email = $1', ['invited@example.invalid'])).rows[0].token_hash, hashToken(invitation))
+  await startApp('openai', { REGISTRATION_MODE: 'invite' })
+  assert.equal((await request('/api/auth/register', { email: 'invited@example.invalid', password: 'test-only-password' })).status, 403)
+  assert.equal((await request('/api/auth/register', { email: 'other@example.invalid', password: 'test-only-password', invitation })).status, 403)
+  const registrations = await Promise.all([0, 1].map(() => request('/api/auth/register', { email: 'invited@example.invalid', password: 'test-only-password', invitation })))
+  assert.deepEqual(registrations.map(response => response.status).sort(), [200, 403])
+  invitedUserId = (await pool.query("SELECT id FROM users WHERE email = 'invited@example.invalid'")).rows[0].id
+  assert.equal((await request('/api/admin/users', { email: 'created@example.invalid', password: 'test-only-password' })).status, 200)
+  adminCreatedUserId = (await pool.query("SELECT id FROM users WHERE email = 'created@example.invalid'")).rows[0].id
+  await startApp('openai')
+  cookie = activeCookie
   assert.equal((await request('/api/auth/forgot-password', { email: 'ce-test@example.invalid' })).status, 503)
   await pool.query("INSERT INTO usage_logs (user_id, action) SELECT $1, 'analyze' FROM generate_series(1, 10)", [userId])
   for (const provider of ['openai', 'claude']) {
@@ -135,6 +205,24 @@ try {
       assert.equal((await request(`/api/incidents/${job.incidentId}`, { status: "investigating" }, "PATCH")).status, 200)
     }
   }
+  await startApp('openai', { ANALYSIS_MAX_PER_USER_PER_HOUR: '1' })
+  assert.equal((await request('/api/analyze', { log: 'ERROR postgres connection refused' })).status, 429)
+  await startApp('claude')
+  const incidentId = (await pool.query('SELECT id FROM incidents WHERE user_id = $1 LIMIT 1', [userId])).rows[0].id
+  const share = await (await request(`/api/incidents/${incidentId}/share`, { days: 1 })).json()
+  const sharedResponse = await fetch(share.url)
+  assert.equal(sharedResponse.status, 200)
+  assert.ok(sharedResponse.headers.get('x-robots-tag').includes('noindex'))
+  assert.ok(sharedResponse.headers.get('cache-control').includes('no-store'))
+  await request(`/api/incidents/${incidentId}/share`, undefined, 'DELETE')
+  assert.equal((await fetch(share.url)).status, 404)
+  // Another user's cookie must not reveal or mutate incidents, jobs or sessions.
+  const guestLogin = await request('/api/auth/login', { email: 'invited@example.invalid', password: 'test-only-password' })
+  const adminCookie = cookie
+  cookie = guestLogin.headers.get('set-cookie').split(';')[0]
+  assert.equal((await request(`/api/incidents/${incidentId}`, { status: 'resolved' }, 'PATCH')).status, 404)
+  assert.equal((await request('/api/admin/users', { email: 'forbidden@example.invalid', password: 'test-only-password' })).status, 403)
+  cookie = adminCookie
   for (const path of ['/dashboard', '/analyze', '/account', '/monitor', '/logs', '/privacy', '/terms']) {
     const response = await request(path)
     assert.equal(response.status, 200, path)
@@ -201,12 +289,68 @@ try {
   assert.equal((await request('/api/auth/forgot-password', { email: 'ce-verified@example.invalid' })).status, 200)
   const resetToken = emails.at(-1).match(/token=([a-f0-9]{64})/)?.[1]
   assert.ok(resetToken)
+  const beforeReset = await request('/api/auth/login', { email: 'ce-verified@example.invalid', password: 'test-only-password' })
+  const resetOldCookie = beforeReset.headers.get('set-cookie').split(';')[0]
   assert.equal((await request('/api/auth/reset-password', { token: resetToken, password: 'test-only-new-password' })).status, 200)
+  assert.equal((await fetch(origin + '/api/auth/sessions', { headers: { cookie: resetOldCookie } })).status, 401)
+  assert.equal((await request('/api/auth/reset-password', { token: resetToken, password: 'test-only-new-password' })).status, 400)
+
   assert.equal((await request('/api/auth/login', { email: 'ce-verified@example.invalid', password: 'test-only-new-password' })).status, 200)
-  console.log('CE integration passed: clean/idempotent schema; password auth without SMTP; six manual analyses across both providers; dashboard/reports/admin/export; removed routes; collector download/ingest/deduplication/rotation; monitoring retry and four reports; optional SMTP delivery.')
+  const { withTransaction } = { withTransaction: async work => { const client = await pool.connect(); try { await client.query('BEGIN'); const result = await work(client); await client.query('COMMIT'); return result } catch (error) { await client.query('ROLLBACK'); throw error } finally { client.release() } } }
+  const dbMock = { db: pool, query: (sql, values) => pool.query(sql, values), withTransaction }
+  const requestHelpers = loadTs('src/lib/request.ts')
+  const rate = () => loadTs('src/lib/rateLimit.ts', { '@/lib/db': dbMock, '../../scripts/security-cleanup.mjs': { cleanupSecurityRecords }, './request': requestHelpers })
+  const attempts = await Promise.allSettled(Array.from({ length: 20 }, () => rate().consumeRateLimit(['test-concurrency-account'], 5, 900)))
+  assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 5)
+  await assert.rejects(() => rate().consumeRateLimit(['test-concurrency-account'], 5, 900), error => error.status === 429)
+  const tokens = loadTs('src/lib/authTokens.ts', { '@/lib/db': dbMock })
+  const resetTokens = await Promise.all([tokens.createAuthToken(userId, 'password_reset'), tokens.createAuthToken(userId, 'password_reset')])
+  assert.equal((await pool.query("SELECT COUNT(*)::int AS n FROM auth_tokens WHERE user_id = $1 AND token_type = 'password_reset'", [userId])).rows[0].n, 1)
+  const committedHash = (await pool.query("SELECT token_hash FROM auth_tokens WHERE user_id = $1 AND token_type = 'password_reset'", [userId])).rows[0].token_hash
+  const committedToken = resetTokens.find(token => hashToken(token) === committedHash)
+  await assert.rejects(() => tokens.consumeAuthToken(committedToken, 'password_reset', async () => { throw new Error('test-only-rollback') }))
+  assert.equal(await tokens.consumeAuthToken(committedToken, 'password_reset', async () => 'consumed'), 'consumed')
+  assert.equal(await tokens.consumeAuthToken(committedToken, 'password_reset', async () => 'replayed'), null)
+  const reservations = Array.from({ length: 10 }, () => randomUUID())
+  const admitted = await Promise.allSettled(reservations.map(id => withTransaction(client => reserveAnalysis(client, id, userId))))
+  assert.equal(admitted.filter(result => result.status === 'fulfilled').length, 2, 'Concurrent instances must share admission slots')
+  for (const id of reservations) await releaseAnalysis(pool, id)
+  const beforeAuthLimit = process.env.AUTH_MAX_CONCURRENT
+  process.env.AUTH_MAX_CONCURRENT = '2'
+  let activeAuthentication = 0, peakAuthentication = 0
+  await Promise.allSettled(Array.from({ length: 10 }, () => rate().withAuthSlot(async () => {
+    activeAuthentication++; peakAuthentication = Math.max(peakAuthentication, activeAuthentication)
+    await sleep(100); activeAuthentication--
+  })))
+  assert.equal(peakAuthentication, 2)
+  if (beforeAuthLimit === undefined) delete process.env.AUTH_MAX_CONCURRENT
+  else process.env.AUTH_MAX_CONCURRENT = beforeAuthLimit
+  // Revoking all devices makes this session unusable immediately.
+  const currentSessions = await (await request('/api/auth/sessions')).json()
+  assert.ok(currentSessions.sessions.some(session => session.current))
+  assert.equal((await request('/api/auth/sessions', { all: true }, 'DELETE')).status, 200)
+  assert.equal((await request('/api/auth/sessions')).status, 401)
+  // Exercise the non-interactive operator bootstrap without putting a password in argv.
+  await pool.query("UPDATE users SET role = 'user' WHERE id = $1", [userId])
+  const operator = (command, email, password) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['scripts/manage-users.mjs', command, '--email', email, '--password-stdin'], { env: process.env, stdio: ['pipe', 'pipe', 'pipe'] })
+    child.stdout.on('data', () => {}); child.stderr.on('data', () => {})
+    child.on('error', () => reject(new Error('Operator command failed to start')))
+    child.on('exit', code => resolve(code))
+    child.stdin.end(password)
+  })
+  assert.equal(await operator('bootstrap-admin', 'operator@example.invalid', 'test-only-operator-password'), 0)
+  assert.notEqual(await operator('bootstrap-admin', 'second-operator@example.invalid', 'test-only-operator-password'), 0)
+  assert.equal(await operator('create-user', 'operator-user@example.invalid', 'test-only-user-password'), 0)
+  assert.notEqual(await operator('create-user', 'short@example.invalid', 'short'), 0)
+  const operatorAdmin = (await pool.query("SELECT role FROM users WHERE email = 'operator@example.invalid'")).rows[0]
+  assert.equal(operatorAdmin.role, 'admin')
+  await pool.query("DELETE FROM users WHERE email IN ('operator@example.invalid', 'operator-user@example.invalid')")
+  console.log('CE integration passed: upgrade/rollback/key rotation; revocable sessions; registration modes and invitations; cross-user protection; atomic rate limits and reset tokens; request validation/CSRF/CSP; optional analysis limits; both AI providers; monitoring and optional SMTP.')
 } finally {
   for (const child of children) await stop(child)
   ai.closeAllConnections(); ai.close(); smtp.close()
+  for (const id of [invitedUserId, adminCreatedUserId]) if (id) await pool.query('DELETE FROM users WHERE id = $1', [id])
   if (verifiedUserId) await pool.query('DELETE FROM users WHERE id = $1', [verifiedUserId])
   if (userId) await pool.query('DELETE FROM users WHERE id = $1', [userId])
   await pool.end()

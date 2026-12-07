@@ -1,6 +1,7 @@
 // src/app/(protected)/account/page.tsx
 import { getCurrentUser } from "@/lib/auth"
 import { AccountClientActions } from "@/components/AccountClientActions"
+import { ActiveSessions } from "@/components/ActiveSessions"
 
 export const dynamic = "force-dynamic"
 export default async function AccountPage() {
@@ -21,6 +22,7 @@ export default async function AccountPage() {
 
       {/* 2. Pass the authenticated user metadata down to client controller */}
       <AccountClientActions userId={user?.id ?? ""} />
+      <ActiveSessions />
     </div>
   )
 }

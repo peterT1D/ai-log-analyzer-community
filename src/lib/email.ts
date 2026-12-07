@@ -1,5 +1,6 @@
 import "server-only"
 import { createMailTransport } from "./smtp.mjs"
+import { htmlEscape } from "./security.mjs"
 export { isEmailConfigured } from "./smtp.mjs"
 
 const appUrl = process.env.APP_URL || "http://localhost:3000"
@@ -13,7 +14,7 @@ async function sendLinkEmail(email: string, subject: string, heading: string, me
     to: email,
     subject,
     text: `${heading}\n\n${message}\n\n${link}`,
-    html: `<h2>${heading}</h2><p>${message}</p><p><a href="${link}">${linkLabel}</a></p><p>This link expires in one hour.</p>`,
+    html: `<h2>${htmlEscape(heading)}</h2><p>${htmlEscape(message)}</p><p><a href="${htmlEscape(link)}">${htmlEscape(linkLabel)}</a></p><p>This link expires in one hour.</p>`,
   })
 }
 

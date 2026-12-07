@@ -1,11 +1,15 @@
 import "server-only"
 import { Pool, type PoolClient, type QueryResultRow } from "pg"
+import { positiveInteger, secretValue } from "./security.mjs"
 
 const globalForDb = globalThis as unknown as { pool?: Pool }
 
 export const db = globalForDb.pool ?? new Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 10,
+  connectionString: secretValue("DATABASE_URL"),
+  max: positiveInteger("DATABASE_POOL_MAX", 10, 100),
+  connectionTimeoutMillis: 10000,
+  idleTimeoutMillis: 30000,
+  statement_timeout: 30000,
 })
 
 if (process.env.NODE_ENV !== "production") globalForDb.pool = db

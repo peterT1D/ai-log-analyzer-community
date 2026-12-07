@@ -4,6 +4,8 @@ import "./globals.css"
 import Link from "next/link"
 import packageJson from "../../package.json"
 
+export const dynamic = "force-dynamic"
+
 export const metadata: Metadata = {
   title: {
     default: "Log Analyzer CE | AI-Powered Log Analysis",

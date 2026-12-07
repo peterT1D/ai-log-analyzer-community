@@ -1,10 +1,12 @@
 // src/app/(admin)/admin/admin-feedback/page.tsx
 import { query } from "@/lib/db"
 import FeedbackClientTable from "@/components/FeedbackClientTable"
+import { requireAdmin } from "@/lib/auth"
 
 export const dynamic = "force-dynamic"
 
 export default async function AdminFeedbackPage() {
+  await requireAdmin()
   const { rows: rawFeedback } = await query("SELECT feedback.id, feedback.user_id, feedback.message, feedback.created_at, users.email FROM feedback LEFT JOIN users ON users.id = feedback.user_id ORDER BY feedback.created_at DESC")
 
   // 3. Map values carefully with clean fallbacks

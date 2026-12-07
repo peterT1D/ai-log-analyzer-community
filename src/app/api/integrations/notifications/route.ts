@@ -1,9 +1,13 @@
+import { z } from "zod"
+import { readJson, requestErrorResponse } from "@/lib/request"
 import { NextResponse } from "next/server"
 import { getCurrentUser } from "@/lib/auth"
 import { query } from "@/lib/db"
 import { sendMail } from "@/lib/email"
 import { sendNotificationTest } from "@/lib/webhook"
 import { parseOutboundUrl } from "@/lib/outbound"
+import { encryptCredential, decryptCredential, htmlEscape } from "@/lib/security.mjs"
+import { sanitizeLog } from "@/lib/sanitizeLog"
 
 const providers = new Set(["slack", "teams"])
 const severities = new Set(["low", "medium", "high", "critical"])
@@ -26,17 +30,18 @@ export async function GET() {
 export async function PUT(request: Request) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const body = await request.json().catch(() => null)
+  let body
+  try { body = await readJson(request, z.object({ url: z.string().max(2048).optional(), provider: z.enum(["slack", "teams"]).optional(), enabled: z.boolean().optional(), minSeverity: z.enum(["low", "medium", "high", "critical"]).optional(), digestOnly: z.boolean().optional(), digestEnabled: z.boolean().optional(), digestMinSeverity: z.enum(["low", "medium", "high", "critical"]).optional(), digestTest: z.boolean().optional() })) } catch (error) { return requestErrorResponse(error) }
   if (body?.digestOnly === true) {
-    if (!severities.has(body?.digestMinSeverity)) return NextResponse.json({ error: "Enter a valid digest email severity" }, { status: 400 })
+    if (!body.digestMinSeverity || !severities.has(body.digestMinSeverity)) return NextResponse.json({ error: "Enter a valid digest email severity" }, { status: 400 })
     await query("UPDATE users SET digest_email_enabled = $1, digest_email_min_severity = $2 WHERE id = $3", [body.digestEnabled === true, body.digestMinSeverity, user.id])
     return NextResponse.json({ success: true })
   }
   const url = typeof body?.url === "string" ? body.url.trim() : ""
-  if (!providers.has(body?.provider) || (url && !parseOutboundUrl(url, true)) || !severities.has(body?.minSeverity)) return NextResponse.json({ error: "Enter a valid public HTTPS URL, provider, and minimum severity" }, { status: 400 })
+  if (!body.provider || !body.minSeverity || !providers.has(body.provider) || (url && !parseOutboundUrl(url, true)) || !severities.has(body.minSeverity)) return NextResponse.json({ error: "Enter a valid public HTTPS URL, provider, and minimum severity" }, { status: 400 })
   if (body?.digestMinSeverity && !severities.has(body.digestMinSeverity)) return NextResponse.json({ error: "Enter a valid digest email severity" }, { status: 400 })
   const updated = await query(`UPDATE users SET notification_provider = $1, notification_url = COALESCE($2, notification_url), notification_enabled = $3, notification_min_severity = $4, digest_email_enabled = $5, digest_email_min_severity = $6
-    WHERE id = $7 AND ($2::text IS NOT NULL OR (notification_url IS NOT NULL AND notification_provider = $1))`, [body.provider, url || null, body.enabled === true, body.minSeverity, body.digestEnabled === true, body.digestMinSeverity || "high", user.id])
+    WHERE id = $7 AND ($2::text IS NOT NULL OR (notification_url IS NOT NULL AND notification_provider = $1))`, [body.provider, url ? encryptCredential(url) : null, body.enabled === true, body.minSeverity, body.digestEnabled === true, body.digestMinSeverity || "high", user.id])
   if (!updated.rowCount) return NextResponse.json({ error: "Enter a webhook URL for this provider" }, { status: 400 })
   return NextResponse.json({ success: true })
 }
@@ -51,7 +56,8 @@ export async function DELETE() {
 export async function POST(request: Request) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const body = await request.json().catch(() => null)
+  let body: { digestTest?: boolean } = {}
+  try { if (request.body) body = await readJson(request, z.object({ digestTest: z.boolean().optional() })) } catch (error) { return requestErrorResponse(error) }
   const digestTest = body?.digestTest === true || new URL(request.url).searchParams.get("digestTest") === "1"
 
   if (digestTest) {
@@ -63,8 +69,8 @@ export async function POST(request: Request) {
     if (!settings) return NextResponse.json({ error: "Account settings not found" }, { status: 404 })
 
     const { rows: incidents } = await query<{ id: string; title: string; severity: string; created_at: string }>(
-      "SELECT id, title, severity, created_at FROM incidents WHERE user_id = $1 AND created_at >= NOW() - INTERVAL '7 days' ORDER BY created_at DESC LIMIT 50",
-      [user.id]
+      "SELECT id, title, severity, created_at FROM incidents WHERE user_id = $1 AND created_at >= NOW() - INTERVAL '7 days' AND array_position(ARRAY['low','medium','high','critical'], severity) >= array_position(ARRAY['low','medium','high','critical'], $2) ORDER BY created_at DESC LIMIT 50",
+      [user.id, settings.digest_email_min_severity]
     )
     const severityRank: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 }
     const threshold = severityRank[settings.digest_email_min_severity] || severityRank.high
@@ -79,7 +85,7 @@ export async function POST(request: Request) {
       <h2>Weekly incident digest</h2>
       <p>This is a test digest with ${filteredIncidents.length} incident${filteredIncidents.length === 1 ? "" : "s"} at or above your ${settings.digest_email_min_severity} threshold. Highest severity: <strong>${highestSeverity.severity}</strong>.</p>
       <ul>
-        ${filteredIncidents.map((incident) => `<li><a href="${process.env.APP_URL || "http://localhost:3000"}/incidents/${incident.id}"><strong>${incident.title}</strong></a> — ${incident.severity} — ${new Date(incident.created_at).toLocaleDateString()}</li>`).join("")}
+        ${filteredIncidents.map((incident) => `<li><a href="${htmlEscape(process.env.APP_URL || "http://localhost:3000")}/incidents/${incident.id}"><strong>${htmlEscape(sanitizeLog(incident.title))}</strong></a> — ${htmlEscape(incident.severity)} — ${new Date(incident.created_at).toLocaleDateString()}</li>`).join("")}
       </ul>
       <p><a href="${process.env.APP_URL || "http://localhost:3000"}/dashboard">Open your dashboard</a></p>
     `
@@ -87,8 +93,8 @@ export async function POST(request: Request) {
     try {
       await sendMail(settings.email, subject, html, `Test weekly incident digest with ${filteredIncidents.length} matching incidents`)
       return NextResponse.json({ success: true })
-    } catch (error) {
-      console.error("Digest test email failed", { userId: user.id, error })
+    } catch {
+      console.error("Digest test email failed")
       return NextResponse.json({ error: "Could not send the digest email. Check your SMTP configuration." }, { status: 502 })
     }
   }
@@ -98,7 +104,7 @@ export async function POST(request: Request) {
   if (!settings?.notification_provider || !settings.notification_url) return NextResponse.json({ error: "Save a chat notification integration before testing it" }, { status: 400 })
 
   try {
-    const delivered = await sendNotificationTest(settings.notification_provider, settings.notification_url)
+    const delivered = await sendNotificationTest(settings.notification_provider, decryptCredential(settings.notification_url)!)
     return delivered
       ? NextResponse.json({ success: true })
       : NextResponse.json({ error: "The provider returned an unsuccessful response" }, { status: 502 })

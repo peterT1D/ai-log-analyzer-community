@@ -1,9 +1,12 @@
+import { z } from "zod"
+import { readJson, requestErrorResponse } from "@/lib/request"
 import { randomBytes } from "node:crypto"
 import { NextResponse } from "next/server"
 import { getCurrentUser } from "@/lib/auth"
 import { query } from "@/lib/db"
 import { sendWebhookTest } from "@/lib/webhook"
 import { parseOutboundUrl } from "@/lib/outbound"
+import { decryptCredential, encryptCredential } from "@/lib/security.mjs"
 
 export async function GET() {
   const user = await getCurrentUser()
@@ -24,15 +27,16 @@ export async function PUT(request: Request) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const body = await request.json().catch(() => null)
+  let body
+  try { body = await readJson(request, z.object({ url: z.string().max(2048).optional(), enabled: z.boolean().optional() })) } catch (error) { return requestErrorResponse(error) }
   const url = typeof body?.url === "string" ? body.url.trim() : ""
   const enabled = body?.enabled === true
   if (url && !parseOutboundUrl(url)) return NextResponse.json({ error: "Enter a valid public HTTP or HTTPS webhook URL" }, { status: 400 })
 
   const existing = await query<{ webhook_secret: string | null; webhook_url: string | null }>("SELECT webhook_secret, webhook_url FROM users WHERE id = $1", [user.id])
   if (!url && !existing.rows[0]?.webhook_url) return NextResponse.json({ error: "Enter a webhook URL" }, { status: 400 })
-  const secret = existing.rows[0]?.webhook_secret || randomBytes(32).toString("hex")
-  await query("UPDATE users SET webhook_url = COALESCE($1, webhook_url), webhook_secret = $2, webhook_enabled = $3 WHERE id = $4", [url || null, secret, enabled, user.id])
+  const secret = decryptCredential(existing.rows[0]?.webhook_secret) || randomBytes(32).toString("hex")
+  await query("UPDATE users SET webhook_url = COALESCE($1, webhook_url), webhook_secret = $2, webhook_enabled = $3 WHERE id = $4", [url ? encryptCredential(url) : null, encryptCredential(secret), enabled, user.id])
 
   return NextResponse.json({ success: true, secret: existing.rows[0]?.webhook_secret ? undefined : secret }, { headers: { "Cache-Control": "no-store" } })
 }
@@ -55,7 +59,7 @@ export async function POST() {
   if (!config?.webhook_url || !config.webhook_secret) return NextResponse.json({ error: "Save a webhook before testing it" }, { status: 400 })
 
   try {
-    const delivered = await sendWebhookTest(config.webhook_url, config.webhook_secret)
+    const delivered = await sendWebhookTest(decryptCredential(config.webhook_url)!, decryptCredential(config.webhook_secret)!)
     return delivered
       ? NextResponse.json({ success: true })
       : NextResponse.json({ error: "The webhook returned an unsuccessful response" }, { status: 502 })

@@ -6,6 +6,14 @@ services:
     build:
       context: .
       target: runner
+    init: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     env_file:
       - ${ENV_FILE:-.env}
@@ -28,11 +36,38 @@ services:
     build:
       context: .
       target: monitor-worker
+    init: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
-    env_file:
-      - ${ENV_FILE:-.env}
     environment:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_API_KEY_FILE: ${OPENAI_API_KEY_FILE:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_API_KEY_FILE: ${ANTHROPIC_API_KEY_FILE:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_PASSWORD_FILE: ${SMTP_PASSWORD_FILE:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      LOG_IP_REDACTION: ${LOG_IP_REDACTION:-full}
+      ANALYSIS_MAX_CONCURRENT_GLOBAL: ${ANALYSIS_MAX_CONCURRENT_GLOBAL:-2}
+      ANALYSIS_MAX_CONCURRENT_PER_USER: ${ANALYSIS_MAX_CONCURRENT_PER_USER:-2}
+      ANALYSIS_MAX_PER_USER_PER_HOUR: ${ANALYSIS_MAX_PER_USER_PER_HOUR:-0}
+      ANALYSIS_MAX_PER_USER_PER_DAY: ${ANALYSIS_MAX_PER_USER_PER_DAY:-0}
+      ANALYSIS_MAX_GLOBAL_PER_HOUR: ${ANALYSIS_MAX_GLOBAL_PER_HOUR:-0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,17 +90,21 @@ services:
       start_period: 10s
 
   migrate:
-    image: postgres:16
+    image: ai-log-analyzer-ce-worker:local
+    build:
+      context: .
+      target: monitor-worker
     profiles: [tools]
     environment:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
-    volumes:
-      - ./database/schema.sql:/schema.sql:ro
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      ENCRYPTION_KEY_FILE: ${ENCRYPTION_KEY_FILE:-}
+      ENCRYPTION_KEY_PREVIOUS: ${ENCRYPTION_KEY_PREVIOUS:-}
+      ENCRYPTION_KEY_PREVIOUS_FILE: ${ENCRYPTION_KEY_PREVIOUS_FILE:-}
     depends_on:
       postgres:
         condition: service_healthy
-    entrypoint: ["/bin/sh", "-c"]
-    command: ['exec psql "$$DATABASE_URL" --set=ON_ERROR_STOP=1 --file=/schema.sql']
+    entrypoint: ["node", "scripts/migrate.mjs"]
 
 volumes:
   postgres-data:

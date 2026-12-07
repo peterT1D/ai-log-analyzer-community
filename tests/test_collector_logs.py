@@ -55,6 +55,20 @@ class CollectorLogTests(unittest.TestCase):
     def test_redirection_is_rejected(self):
         self.assertIsNone(collector.RejectRedirects().redirect_request(None, None, 302, '', {}, 'https://example.com'))
 
+    def test_redaction_handles_headers_structured_secrets_and_ipv6(self):
+        samples = [
+            ('{"password":"test-only secret with spaces"}', 'test-only secret with spaces'),
+            ('Cookie: sid=test-only-session', 'test-only-session'),
+            ('Authorization: Bearer test-only-token', 'test-only-token'),
+            ('ERROR postgresql://test:test-only-password@db.example.invalid/logs', 'test-only-password'),
+            ('ERROR 2001:db8::1', '2001:db8::1'),
+        ]
+        for value, secret in samples:
+            safe = collector.redact(value)
+            self.assertNotIn(secret, safe)
+            self.assertEqual(collector.redact(safe), safe)
+        self.assertEqual(collector.redact('2026-12-07T12:34:56Z ERROR refused'), '2026-12-07T12:34:56Z ERROR refused')
+
     def test_remote_plain_http_is_rejected(self):
         with patch('sys.argv', ['collector', '--url', 'http://logs.example.com', '--journal']), \
              patch.dict(collector.os.environ, {'LOG_ANALYZER_TOKEN': 'la_' + 'a' * 64}), \

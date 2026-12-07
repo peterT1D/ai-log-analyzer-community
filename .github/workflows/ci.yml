@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate application
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ce_integration_test
+          POSTGRES_USER: ce_test
+          POSTGRES_PASSWORD: test-only-disposable-password
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U ce_test -d ce_integration_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: postgresql://ce_test:test-only-disposable-password@127.0.0.1:5432/ce_integration_test
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run test:collector
+      - run: npm run review:secrets
+      - run: npm run review:licenses
+      - run: git diff --exit-code -- docs/dependency-licenses.json docs/dependency-licenses.md
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - run: npm run test:integration
+      - name: Validate Compose without exposing environment values
+        run: node scripts/validate-compose.mjs
+      - name: Build application and worker images
+        run: |
+          docker build --target runner --tag ai-log-analyzer-ce:ci .
+          docker build --target monitor-worker --tag ai-log-analyzer-ce-worker:ci .
+      - name: Smoke-test the non-root production image
+        run: node scripts/smoke-docker.mjs ai-log-analyzer-ce:ci

@@ -2,6 +2,8 @@ import "server-only"
 import { createHmac } from "node:crypto"
 import { query } from "@/lib/db"
 import { postPublicWebhook } from "@/lib/outbound"
+import { decryptCredential } from "./security.mjs"
+import { sanitizeValue } from "./redaction.mjs"
 
 type WebhookConfig = { webhook_url: string | null; webhook_secret: string | null; webhook_enabled: boolean }
 const severityRank: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 }
@@ -18,21 +20,21 @@ export async function deliverIncidentWebhook(userId: string, incidentId: string)
     "SELECT id, title, status, service_name, environment, severity, summary, root_cause, confidence, created_at FROM incidents WHERE id = $1 AND user_id = $2",
     [incidentId, userId]
   )
-  const incident = incidentResult.rows[0]
+  const incident = sanitizeValue(incidentResult.rows[0])
   if (!incident) return
 
   const body = JSON.stringify({ event: "incident.created", created_at: new Date().toISOString(), incident })
-  const signature = createHmac("sha256", config.webhook_secret).update(body).digest("hex")
+  const signature = createHmac("sha256", decryptCredential(config.webhook_secret)!).update(body).digest("hex")
   try {
-    const status = await postPublicWebhook(config.webhook_url, {
+    const status = await postPublicWebhook(decryptCredential(config.webhook_url)!, {
       "Content-Type": "application/json",
       "User-Agent": "LogAnalyzer-Webhook/1.0",
       "X-Log-Analyzer-Signature": `sha256=${signature}`,
       "X-Log-Analyzer-Event": "incident.created",
     }, body)
     if (status < 200 || status >= 300) console.error("Incident webhook delivery failed", status)
-  } catch (error) {
-    console.error("Incident webhook delivery failed", error)
+  } catch {
+    console.error("Incident webhook delivery failed")
   }
 
 }
@@ -56,7 +58,7 @@ export async function deliverIncidentNotification(userId: string, incidentId: st
   if (!config?.notification_enabled || !config.notification_url || !config.notification_provider) return
 
   const incidentResult = await query<{ id: string; title: string; severity: string; service_name: string | null; root_cause: string; summary: string }>("SELECT id, title, severity, service_name, root_cause, summary FROM incidents WHERE id = $1 AND user_id = $2", [incidentId, userId])
-  const incident = incidentResult.rows[0]
+  const incident = sanitizeValue(incidentResult.rows[0])
   if (!incident || severityRank[incident.severity] < severityRank[config.notification_min_severity]) return
 
   const incidentUrl = `${origin}/incidents/${incident.id}`
@@ -68,10 +70,10 @@ export async function deliverIncidentNotification(userId: string, incidentId: st
     : { type: "message", attachments: [{ contentType: "application/vnd.microsoft.card.adaptive", content: { "$schema": "http://adaptivecards.io/schemas/adaptive-card.json", type: "AdaptiveCard", version: "1.4", body: [{ type: "TextBlock", text: title, weight: "Bolder", size: "Medium", wrap: true }, { type: "FactSet", facts: [{ title: "Severity", value: incident.severity }, { title: "Service", value: service }] }, { type: "TextBlock", text: `Root cause: ${rootCause}`, wrap: true }, { type: "TextBlock", text: incident.summary, wrap: true }], actions: [{ type: "Action.OpenUrl", title: "Open incident", url: incidentUrl }, { type: "Action.OpenUrl", title: "Open dashboard", url: `${origin}/dashboard` }] } }] }
 
   try {
-    const status = await postPublicWebhook(config.notification_url, { "Content-Type": "application/json", "User-Agent": "LogAnalyzer-Notifications/1.0" }, JSON.stringify(body))
+    const status = await postPublicWebhook(decryptCredential(config.notification_url)!, { "Content-Type": "application/json", "User-Agent": "LogAnalyzer-Notifications/1.0" }, JSON.stringify(body))
     if (status < 200 || status >= 300) console.error("Incident notification delivery failed", status)
-  } catch (error) {
-    console.error("Incident notification delivery failed", error)
+  } catch {
+    console.error("Incident notification delivery failed")
   }
 
 }

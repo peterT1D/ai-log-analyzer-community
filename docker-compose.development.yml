@@ -27,10 +27,29 @@ services:
       target: development
     command: ["node", "scripts/monitor-worker.mjs"]
     restart: unless-stopped
-    env_file:
-      - ${ENV_FILE:-.env.local}
     environment:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_API_KEY_FILE: ${OPENAI_API_KEY_FILE:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_API_KEY_FILE: ${ANTHROPIC_API_KEY_FILE:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_PASSWORD_FILE: ${SMTP_PASSWORD_FILE:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      LOG_IP_REDACTION: ${LOG_IP_REDACTION:-full}
+      ANALYSIS_MAX_CONCURRENT_GLOBAL: ${ANALYSIS_MAX_CONCURRENT_GLOBAL:-2}
+      ANALYSIS_MAX_CONCURRENT_PER_USER: ${ANALYSIS_MAX_CONCURRENT_PER_USER:-2}
+      ANALYSIS_MAX_PER_USER_PER_HOUR: ${ANALYSIS_MAX_PER_USER_PER_HOUR:-0}
+      ANALYSIS_MAX_PER_USER_PER_DAY: ${ANALYSIS_MAX_PER_USER_PER_DAY:-0}
+      ANALYSIS_MAX_GLOBAL_PER_HOUR: ${ANALYSIS_MAX_GLOBAL_PER_HOUR:-0}
     volumes:
       - .:/app
       - log_analyzer_ce_dev_node_modules:/app/node_modules
