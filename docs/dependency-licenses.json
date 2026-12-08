@@ -2,7 +2,7 @@
   "lockfileVersion": 3,
   "scope": "All locked npm dependencies, including development and optional platform packages; excludes OS/container layers and vendored subcomponents.",
   "counts": {
-    "MIT": 369,
+    "MIT": 381,
     "Apache-2.0": 35,
     "LGPL-3.0-or-later": 10,
     "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
@@ -345,237 +345,237 @@
     },
     {
       "name": "@img/sharp-darwin-arm64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-darwin-arm64",
-      "source": "https://registry.npmjs.org/@img/sharp-darwin-arm64/-/sharp-darwin-arm64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-darwin-arm64/-/sharp-darwin-arm64-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-darwin-x64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-darwin-x64",
-      "source": "https://registry.npmjs.org/@img/sharp-darwin-x64/-/sharp-darwin-x64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-darwin-x64/-/sharp-darwin-x64-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-freebsd-wasm32",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-freebsd-wasm32",
-      "source": "https://registry.npmjs.org/@img/sharp-freebsd-wasm32/-/sharp-freebsd-wasm32-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-freebsd-wasm32/-/sharp-freebsd-wasm32-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-libvips-darwin-arm64",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-darwin-arm64",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-libvips-darwin-x64",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-darwin-x64",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-darwin-x64/-/sharp-libvips-darwin-x64-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-darwin-x64/-/sharp-libvips-darwin-x64-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-libvips-linux-arm",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-linux-arm",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm/-/sharp-libvips-linux-arm-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm/-/sharp-libvips-linux-arm-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-libvips-linux-arm64",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-linux-arm64",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm64/-/sharp-libvips-linux-arm64-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm64/-/sharp-libvips-linux-arm64-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-libvips-linux-ppc64",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-linux-ppc64",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-ppc64/-/sharp-libvips-linux-ppc64-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-ppc64/-/sharp-libvips-linux-ppc64-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-libvips-linux-riscv64",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-linux-riscv64",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-riscv64/-/sharp-libvips-linux-riscv64-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-riscv64/-/sharp-libvips-linux-riscv64-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-libvips-linux-s390x",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-linux-s390x",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-s390x/-/sharp-libvips-linux-s390x-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-s390x/-/sharp-libvips-linux-s390x-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-libvips-linux-x64",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-linux-x64",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-x64/-/sharp-libvips-linux-x64-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-linux-x64/-/sharp-libvips-linux-x64-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-libvips-linuxmusl-arm64",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-linuxmusl-arm64",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-arm64/-/sharp-libvips-linuxmusl-arm64-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-arm64/-/sharp-libvips-linuxmusl-arm64-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-libvips-linuxmusl-x64",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-libvips-linuxmusl-x64",
-      "source": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-x64/-/sharp-libvips-linuxmusl-x64-1.3.4.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-x64/-/sharp-libvips-linuxmusl-x64-1.3.5.tgz"
     },
     {
       "name": "@img/sharp-linux-arm",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-linux-arm",
-      "source": "https://registry.npmjs.org/@img/sharp-linux-arm/-/sharp-linux-arm-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-linux-arm/-/sharp-linux-arm-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-linux-arm64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-linux-arm64",
-      "source": "https://registry.npmjs.org/@img/sharp-linux-arm64/-/sharp-linux-arm64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-linux-arm64/-/sharp-linux-arm64-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-linux-ppc64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-linux-ppc64",
-      "source": "https://registry.npmjs.org/@img/sharp-linux-ppc64/-/sharp-linux-ppc64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-linux-ppc64/-/sharp-linux-ppc64-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-linux-riscv64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-linux-riscv64",
-      "source": "https://registry.npmjs.org/@img/sharp-linux-riscv64/-/sharp-linux-riscv64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-linux-riscv64/-/sharp-linux-riscv64-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-linux-s390x",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-linux-s390x",
-      "source": "https://registry.npmjs.org/@img/sharp-linux-s390x/-/sharp-linux-s390x-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-linux-s390x/-/sharp-linux-s390x-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-linux-x64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-linux-x64",
-      "source": "https://registry.npmjs.org/@img/sharp-linux-x64/-/sharp-linux-x64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-linux-x64/-/sharp-linux-x64-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-linuxmusl-arm64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-linuxmusl-arm64",
-      "source": "https://registry.npmjs.org/@img/sharp-linuxmusl-arm64/-/sharp-linuxmusl-arm64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-linuxmusl-arm64/-/sharp-linuxmusl-arm64-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-linuxmusl-x64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-linuxmusl-x64",
-      "source": "https://registry.npmjs.org/@img/sharp-linuxmusl-x64/-/sharp-linuxmusl-x64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-linuxmusl-x64/-/sharp-linuxmusl-x64-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-wasm32",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-wasm32",
-      "source": "https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-webcontainers-wasm32",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-webcontainers-wasm32",
-      "source": "https://registry.npmjs.org/@img/sharp-webcontainers-wasm32/-/sharp-webcontainers-wasm32-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-webcontainers-wasm32/-/sharp-webcontainers-wasm32-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-win32-arm64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0 AND LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-win32-arm64",
-      "source": "https://registry.npmjs.org/@img/sharp-win32-arm64/-/sharp-win32-arm64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-win32-arm64/-/sharp-win32-arm64-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-win32-ia32",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0 AND LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-win32-ia32",
-      "source": "https://registry.npmjs.org/@img/sharp-win32-ia32/-/sharp-win32-ia32-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-win32-ia32/-/sharp-win32-ia32-0.35.6.tgz"
     },
     {
       "name": "@img/sharp-win32-x64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0 AND LGPL-3.0-or-later",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@img/sharp-win32-x64",
-      "source": "https://registry.npmjs.org/@img/sharp-win32-x64/-/sharp-win32-x64-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/@img/sharp-win32-x64/-/sharp-win32-x64-0.35.6.tgz"
     },
     {
       "name": "@isaacs/nonrecursive-glob-match",
@@ -642,12 +642,12 @@
     },
     {
       "name": "@next/env",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/@next/env",
-      "source": "https://registry.npmjs.org/@next/env/-/env-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/@next/env/-/env-16.5.0.tgz"
     },
     {
       "name": "@next/eslint-plugin-next",
@@ -677,76 +677,184 @@
       "source": "https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-3.4.3.tgz"
     },
     {
+      "name": "@next/safe-image-optimization",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": false,
+      "path": "node_modules/@next/safe-image-optimization",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization/-/safe-image-optimization-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-darwin-arm64",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-darwin-arm64",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-darwin-arm64/-/safe-image-optimization-darwin-arm64-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-darwin-x64",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-darwin-x64",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-darwin-x64/-/safe-image-optimization-darwin-x64-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-freebsd-wasm",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-freebsd-wasm",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-freebsd-wasm/-/safe-image-optimization-freebsd-wasm-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-linux-arm64-gnu",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-linux-arm64-gnu",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-linux-arm64-gnu/-/safe-image-optimization-linux-arm64-gnu-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-linux-arm64-musl",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-linux-arm64-musl",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-linux-arm64-musl/-/safe-image-optimization-linux-arm64-musl-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-linux-riscv64-gnu",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-linux-riscv64-gnu",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-linux-riscv64-gnu/-/safe-image-optimization-linux-riscv64-gnu-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-linux-x64-gnu",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-linux-x64-gnu",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-linux-x64-gnu/-/safe-image-optimization-linux-x64-gnu-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-linux-x64-musl",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-linux-x64-musl",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-linux-x64-musl/-/safe-image-optimization-linux-x64-musl-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-webcontainers-wasm",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-webcontainers-wasm",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-webcontainers-wasm/-/safe-image-optimization-webcontainers-wasm-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-win32-arm64-msvc",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-win32-arm64-msvc",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-win32-arm64-msvc/-/safe-image-optimization-win32-arm64-msvc-0.0.5.tgz"
+    },
+    {
+      "name": "@next/safe-image-optimization-win32-x64-msvc",
+      "version": "0.0.5",
+      "license": "MIT",
+      "developmentOnly": false,
+      "optional": true,
+      "path": "node_modules/@next/safe-image-optimization-win32-x64-msvc",
+      "source": "https://registry.npmjs.org/@next/safe-image-optimization-win32-x64-msvc/-/safe-image-optimization-win32-x64-msvc-0.0.5.tgz"
+    },
+    {
       "name": "@next/swc-darwin-arm64",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@next/swc-darwin-arm64",
-      "source": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.5.0.tgz"
     },
     {
       "name": "@next/swc-darwin-x64",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@next/swc-darwin-x64",
-      "source": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.5.0.tgz"
     },
     {
       "name": "@next/swc-linux-arm64-gnu",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@next/swc-linux-arm64-gnu",
-      "source": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.5.0.tgz"
     },
     {
       "name": "@next/swc-linux-arm64-musl",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@next/swc-linux-arm64-musl",
-      "source": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.5.0.tgz"
     },
     {
       "name": "@next/swc-linux-x64-gnu",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@next/swc-linux-x64-gnu",
-      "source": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.5.0.tgz"
     },
     {
       "name": "@next/swc-linux-x64-musl",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@next/swc-linux-x64-musl",
-      "source": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.5.0.tgz"
     },
     {
       "name": "@next/swc-win32-arm64-msvc",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@next/swc-win32-arm64-msvc",
-      "source": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.5.0.tgz"
     },
     {
       "name": "@next/swc-win32-x64-msvc",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/@next/swc-win32-x64-msvc",
-      "source": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.5.0.tgz"
     },
     {
       "name": "@nodelib/fs.scandir",
@@ -795,12 +903,12 @@
     },
     {
       "name": "@swc/helpers",
-      "version": "0.5.23",
+      "version": "0.5.24",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/@swc/helpers",
-      "source": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.23.tgz"
+      "source": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.24.tgz"
     },
     {
       "name": "@tailwindcss/node",
@@ -3189,12 +3297,12 @@
     },
     {
       "name": "next",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/next",
-      "source": "https://registry.npmjs.org/next/-/next-16.4.6.tgz"
+      "source": "https://registry.npmjs.org/next/-/next-16.5.0.tgz"
     },
     {
       "name": "postcss",
@@ -3729,12 +3837,12 @@
     },
     {
       "name": "sharp",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "license": "Apache-2.0",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/sharp",
-      "source": "https://registry.npmjs.org/sharp/-/sharp-0.35.5.tgz"
+      "source": "https://registry.npmjs.org/sharp/-/sharp-0.35.6.tgz"
     },
     {
       "name": "semver",
@@ -4029,7 +4137,7 @@
       "version": "2.8.1",
       "license": "0BSD",
       "developmentOnly": false,
-      "optional": false,
+      "optional": true,
       "path": "node_modules/tslib",
       "source": "https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz"
     },
