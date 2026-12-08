@@ -3387,30 +3387,30 @@
     },
     {
       "name": "pg",
-      "version": "8.23.0",
+      "version": "8.23.1",
       "license": "MIT",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/pg",
-      "source": "https://registry.npmjs.org/pg/-/pg-8.23.0.tgz"
+      "source": "https://registry.npmjs.org/pg/-/pg-8.23.1.tgz"
     },
     {
       "name": "pg-cloudflare",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "license": "MIT",
       "developmentOnly": false,
       "optional": true,
       "path": "node_modules/pg-cloudflare",
-      "source": "https://registry.npmjs.org/pg-cloudflare/-/pg-cloudflare-1.4.0.tgz"
+      "source": "https://registry.npmjs.org/pg-cloudflare/-/pg-cloudflare-1.4.1.tgz"
     },
     {
       "name": "pg-connection-string",
-      "version": "2.14.0",
+      "version": "2.14.1",
       "license": "MIT",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/pg-connection-string",
-      "source": "https://registry.npmjs.org/pg-connection-string/-/pg-connection-string-2.14.0.tgz"
+      "source": "https://registry.npmjs.org/pg-connection-string/-/pg-connection-string-2.14.1.tgz"
     },
     {
       "name": "pg-int8",
@@ -3432,12 +3432,12 @@
     },
     {
       "name": "pg-protocol",
-      "version": "1.16.0",
+      "version": "1.16.1",
       "license": "MIT",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/pg-protocol",
-      "source": "https://registry.npmjs.org/pg-protocol/-/pg-protocol-1.16.0.tgz"
+      "source": "https://registry.npmjs.org/pg-protocol/-/pg-protocol-1.16.1.tgz"
     },
     {
       "name": "pg-types",
