@@ -2,20 +2,20 @@
 
 Generated from package-lock.json by `npm run review:licenses`. The Community Edition source uses the Apache License 2.0; this inventory does not change third-party license terms.
 
-469 locked package entries (including optional packages for other platforms). Detailed metadata: [dependency-licenses.json](dependency-licenses.json). SPDX expressions are reported as declared, without treating AND as an alternative.
+464 locked package entries (including optional packages for other platforms). Detailed metadata: [dependency-licenses.json](dependency-licenses.json). SPDX expressions are reported as declared, without treating AND as an alternative.
 
 | Direct dependency | Locked version | Declared license | Use |
 | --- | --- | --- | --- |
-| @tailwindcss/postcss | 4.3.3 | MIT | Development |
-| @types/bcryptjs | 2.4.6 | MIT | Development |
-| @types/node | 20.19.43 | MIT | Development |
+| @tailwindcss/postcss | 4.3.5 | MIT | Development |
+| @types/bcryptjs | 3.0.0 | MIT | Development |
+| @types/node | 26.6.11 | MIT | Development |
 | @types/nodemailer | 8.0.1 | MIT | Development |
 | @types/pg | 8.23.1 | MIT | Development |
 | @types/react | 19.2.18 | MIT | Development |
 | @types/react-dom | 19.2.5 | MIT | Development |
 | bcryptjs | 3.0.3 | BSD-3-Clause | Runtime |
 | eslint | 9.39.5 | MIT | Development |
-| eslint-config-next | 16.4.6 | MIT | Development |
+| eslint-config-next | 16.5.0 | MIT | Development |
 | ipaddr.js | 2.3.0 | MIT | Runtime |
 | jose | 6.2.10 | MIT | Runtime |
 | lucide-react | 1.34.0 | ISC | Runtime |
@@ -26,7 +26,7 @@ Generated from package-lock.json by `npm run review:licenses`. The Community Edi
 | react | 19.2.4 | MIT | Runtime |
 | react-dom | 19.2.4 | MIT | Runtime |
 | sonner | 2.0.8 | MIT | Runtime |
-| tailwindcss | 4.3.3 | MIT | Development |
+| tailwindcss | 4.3.5 | MIT | Development |
 | typescript | 5.9.3 | Apache-2.0 | Development |
 | zod | 4.6.7 | MIT | Runtime |
 
