@@ -11,8 +11,8 @@ Generated from package-lock.json by `npm run review:licenses`. The Community Edi
 | @types/node | 20.19.43 | MIT | Development |
 | @types/nodemailer | 8.0.1 | MIT | Development |
 | @types/pg | 8.23.1 | MIT | Development |
-| @types/react | 19.2.18 | MIT | Development |
-| @types/react-dom | 19.2.5 | MIT | Development |
+| @types/react | 19.3.3 | MIT | Development |
+| @types/react-dom | 19.3.0 | MIT | Development |
 | bcryptjs | 3.0.3 | BSD-3-Clause | Runtime |
 | eslint | 9.39.5 | MIT | Development |
 | eslint-config-next | 16.4.6 | MIT | Development |
@@ -23,8 +23,8 @@ Generated from package-lock.json by `npm run review:licenses`. The Community Edi
 | nodemailer | 10.6.1 | MIT-0 | Runtime |
 | openai | 6.49.0 | Apache-2.0 | Runtime |
 | pg | 8.23.0 | MIT | Runtime |
-| react | 19.2.4 | MIT | Runtime |
-| react-dom | 19.2.4 | MIT | Runtime |
+| react | 19.3.1 | MIT | Runtime |
+| react-dom | 19.3.1 | MIT | Runtime |
 | sonner | 2.0.8 | MIT | Runtime |
 | tailwindcss | 4.3.3 | MIT | Development |
 | typescript | 5.9.3 | Apache-2.0 | Development |

@@ -1065,21 +1065,21 @@
     },
     {
       "name": "@types/react",
-      "version": "19.2.18",
+      "version": "19.3.3",
       "license": "MIT",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/@types/react",
-      "source": "https://registry.npmjs.org/@types/react/-/react-19.2.18.tgz"
+      "source": "https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz"
     },
     {
       "name": "@types/react-dom",
-      "version": "19.2.5",
+      "version": "19.3.0",
       "license": "MIT",
       "developmentOnly": true,
       "optional": false,
       "path": "node_modules/@types/react-dom",
-      "source": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.2.5.tgz"
+      "source": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz"
     },
     {
       "name": "@typescript-eslint/eslint-plugin",
@@ -3567,21 +3567,21 @@
     },
     {
       "name": "react",
-      "version": "19.2.4",
+      "version": "19.3.1",
       "license": "MIT",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/react",
-      "source": "https://registry.npmjs.org/react/-/react-19.2.4.tgz"
+      "source": "https://registry.npmjs.org/react/-/react-19.3.1.tgz"
     },
     {
       "name": "react-dom",
-      "version": "19.2.4",
+      "version": "19.3.1",
       "license": "MIT",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/react-dom",
-      "source": "https://registry.npmjs.org/react-dom/-/react-dom-19.2.4.tgz"
+      "source": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz"
     },
     {
       "name": "react-is",
@@ -3684,12 +3684,12 @@
     },
     {
       "name": "scheduler",
-      "version": "0.27.0",
+      "version": "0.28.0",
       "license": "MIT",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/scheduler",
-      "source": "https://registry.npmjs.org/scheduler/-/scheduler-0.27.0.tgz"
+      "source": "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz"
     },
     {
       "name": "semver",
