@@ -22,7 +22,7 @@ Generated from package-lock.json by `npm run review:licenses`. The Community Edi
 | next | 16.4.6 | MIT | Runtime |
 | nodemailer | 10.6.1 | MIT-0 | Runtime |
 | openai | 6.49.0 | Apache-2.0 | Runtime |
-| pg | 8.23.0 | MIT | Runtime |
+| pg | 8.23.1 | MIT | Runtime |
 | react | 19.2.4 | MIT | Runtime |
 | react-dom | 19.2.4 | MIT | Runtime |
 | sonner | 2.0.8 | MIT | Runtime |
