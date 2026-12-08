@@ -2,7 +2,7 @@
 
 Generated from package-lock.json by `npm run review:licenses`. The Community Edition source uses the Apache License 2.0; this inventory does not change third-party license terms.
 
-469 locked package entries (including optional packages for other platforms). Detailed metadata: [dependency-licenses.json](dependency-licenses.json). SPDX expressions are reported as declared, without treating AND as an alternative.
+481 locked package entries (including optional packages for other platforms). Detailed metadata: [dependency-licenses.json](dependency-licenses.json). SPDX expressions are reported as declared, without treating AND as an alternative.
 
 | Direct dependency | Locked version | Declared license | Use |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Generated from package-lock.json by `npm run review:licenses`. The Community Edi
 | ipaddr.js | 2.3.0 | MIT | Runtime |
 | jose | 6.2.10 | MIT | Runtime |
 | lucide-react | 1.34.0 | ISC | Runtime |
-| next | 16.4.6 | MIT | Runtime |
+| next | 16.5.0 | MIT | Runtime |
 | nodemailer | 10.6.1 | MIT-0 | Runtime |
 | openai | 6.49.0 | Apache-2.0 | Runtime |
 | pg | 8.23.0 | MIT | Runtime |
