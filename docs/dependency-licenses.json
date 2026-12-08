@@ -3225,12 +3225,12 @@
     },
     {
       "name": "nodemailer",
-      "version": "10.6.1",
+      "version": "10.6.3",
       "license": "MIT-0",
       "developmentOnly": false,
       "optional": false,
       "path": "node_modules/nodemailer",
-      "source": "https://registry.npmjs.org/nodemailer/-/nodemailer-10.6.1.tgz"
+      "source": "https://registry.npmjs.org/nodemailer/-/nodemailer-10.6.3.tgz"
     },
     {
       "name": "object-assign",
